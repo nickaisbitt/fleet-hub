@@ -1,0 +1,56 @@
+import json, copy
+
+path = '/Users/nickaisbitt/.dirac/data/globalState.json'
+with open(path) as f:
+    d = json.load(f)
+
+backup = copy.deepcopy(d)
+changes = []
+
+# 1. Update modelProviderPresets - replace fable-5.1 references with fable-5.2
+if 'modelProviderPresets' in d:
+    presets = d['modelProviderPresets']
+    for i, p in enumerate(presets):
+        old_id = p.get('id', '')
+        if 'fable-5.1' in old_id or 'fable-5-1' in old_id:
+            new_id = old_id.replace('fable-5.1', 'fable-5.2').replace('fable-5-1', 'fable-5-2')
+            presets[i]['id'] = new_id
+            changes.append(f'modelProviderPresets[{i}].id: {old_id} -> {new_id}')
+        # Check modelId too
+        mid = p.get('modelId', '')
+        if 'fable-5.1' in mid or 'fable-5-1' in mid:
+            new_mid = mid.replace('fable-5.1', 'fable-5.2').replace('fable-5-1', 'fable-5-2')
+            presets[i]['modelId'] = new_mid
+            changes.append(f'modelProviderPresets[{i}].modelId: {mid} -> {new_mid}')
+
+# 2. Update openAiCompatibleProfiles - replace profile names and modelIds
+if 'openAiCompatibleProfiles' in d:
+    profiles = d['openAiCompatibleProfiles']
+    for i, p in enumerate(profiles):
+        name = p.get('name', '')
+        if 'fable-5.1' in name or 'fable-5-1' in name:
+            new_name = name.replace('fable-5.1', 'fable-5.2').replace('fable-5-1', 'fable-5-2')
+            profiles[i]['name'] = new_name
+            changes.append(f'openAiCompatibleProfiles[{i}].name: {name} -> {new_name}')
+        mid = p.get('modelId', '')
+        if 'fable-5.1' in mid or 'fable-5-1' in mid:
+            new_mid = mid.replace('fable-5.1', 'fable-5.2').replace('fable-5-1', 'fable-5-2')
+            profiles[i]['modelId'] = new_mid
+            changes.append(f'openAiCompatibleProfiles[{i}].modelId: {mid} -> {new_mid}')
+
+# 3. Update actModeOpenAiProfileName
+if 'actModeOpenAiProfileName' in d:
+    old = d['actModeOpenAiProfileName']
+    if 'fable-5.1' in old or 'fable-5-1' in old:
+        new = old.replace('fable-5.1', 'fable-5.2').replace('fable-5-1', 'fable-5-2')
+        d['actModeOpenAiProfileName'] = new
+        changes.append(f'actModeOpenAiProfileName: {old} -> {new}')
+
+if changes:
+    with open(path, 'w') as f:
+        json.dump(d, f, indent=2)
+    print("UPDATED:")
+    for c in changes:
+        print(f"  {c}")
+else:
+    print("NO CHANGES NEEDED")

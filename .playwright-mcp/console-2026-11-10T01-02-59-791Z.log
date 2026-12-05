@@ -1,0 +1,10 @@
+[      51ms] [ERROR] Access to fetch at 'http://127.0.0.1:8320/' from origin 'http://127.0.0.1:8080' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:8080/:1
+[      51ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://127.0.0.1:8320/:1
+[     223ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://127.0.0.1:8080/favicon.ico:1
+[     422ms] [ERROR] Access to fetch at 'http://127.0.0.1:8790/healthz' from origin 'http://127.0.0.1:8080' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:8080/:1
+[     422ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://127.0.0.1:8790/healthz:1
+[     426ms] [VERBOSE] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:8317/management.html#/login:1
+[   15032ms] [ERROR] Access to fetch at 'http://127.0.0.1:8320/' from origin 'http://127.0.0.1:8080' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:8080/:1
+[   15033ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://127.0.0.1:8320/:1
+[   18039ms] [ERROR] Access to fetch at 'http://127.0.0.1:8790/healthz' from origin 'http://127.0.0.1:8080' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:8080/:1
+[   18039ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://127.0.0.1:8790/healthz:1

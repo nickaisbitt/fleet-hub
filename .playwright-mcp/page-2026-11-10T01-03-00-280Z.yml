@@ -1,0 +1,186 @@
+- generic [ref=e2]:
+  - navigation [ref=e3]:
+    - generic [ref=e4]: FLEET HUB
+    - generic [ref=e6] [cursor=pointer]: Fleet Status
+    - generic [ref=e8] [cursor=pointer]: CLI Proxy
+    - generic [ref=e10] [cursor=pointer]: Models
+    - generic [ref=e12]: 20:02:59 · 9 Nov
+  - generic [ref=e13]:
+    - iframe [ref=e14]:
+      - generic [ref=f1e2]:
+        - banner [ref=f1e3]:
+          - heading "Fleet Status" [level=1] [ref=f1e4]
+          - generic [ref=f1e6]:
+            - generic [ref=f1e7]: 09/11/2026, 20:02:59
+            - generic [ref=f1e8]: 0 requests tracked · 4 models · 1 machine(s)
+        - generic [ref=f1e9]:
+          - generic [ref=f1e10]:
+            - generic [ref=f1e12]: ghostcli.cloud
+            - generic [ref=f1e13]: upstream
+          - generic [ref=f1e14]:
+            - generic [ref=f1e15]:
+              - generic [ref=f1e18]: Sonnet 5
+              - generic [ref=f1e19]: ok
+            - generic [ref=f1e21]:
+              - generic [ref=f1e24]: Opus 5.5
+              - generic [ref=f1e25]: ok
+            - generic [ref=f1e27]:
+              - generic [ref=f1e30]: Fable 5.1
+              - generic [ref=f1e31]: ok
+            - generic [ref=f1e33]:
+              - generic [ref=f1e36]: GPT-6 Astra
+              - generic [ref=f1e37]: ok
+        - generic [ref=f1e39]:
+          - textbox "Search harness, model, gateway…" [ref=f1e41]
+          - generic [ref=f1e42]:
+            - button "All" [ref=f1e43] [cursor=pointer]
+            - button "M5" [ref=f1e44] [cursor=pointer]
+            - button "M2" [ref=f1e45] [cursor=pointer]
+            - button "Issues" [ref=f1e46] [cursor=pointer]
+          - generic [ref=f1e47]: 7 shown
+        - table [ref=f1e48]:
+          - rowgroup [ref=f1e49]:
+            - row [ref=f1e50]:
+              - columnheader "Machine↕" [ref=f1e51] [cursor=pointer]
+              - columnheader "Harness↕" [ref=f1e52] [cursor=pointer]
+              - columnheader "Version↕" [ref=f1e53] [cursor=pointer]
+              - columnheader "Models↕" [ref=f1e54] [cursor=pointer]
+              - columnheader "Gateway↕" [ref=f1e55] [cursor=pointer]
+              - columnheader "Status↕" [ref=f1e56] [cursor=pointer]
+          - rowgroup [ref=f1e57]:
+            - row [ref=f1e58]:
+              - cell "M5 · MacBook Air primary 6 harnesses" [ref=f1e59]:
+                - generic [ref=f1e60]:
+                  - generic [ref=f1e62]: M5 · MacBook Air
+                  - generic [ref=f1e63]: primary
+                  - generic [ref=f1e64]: 6 harnesses
+            - row [ref=f1e65]:
+              - cell "M5" [ref=f1e66]
+              - cell "T3 Code (Beta) Desktop IDE" [ref=f1e67]:
+                - generic [ref=f1e68]: T3 Code (Beta)
+                - generic [ref=f1e69]: Desktop IDE
+              - cell "0.1.2" [ref=f1e70]
+              - cell "opus-5.5·sonnet-5·fable-5.1·gpt6-astra" [ref=f1e71]
+              - cell "fleet :8320 → cliproxy :8317" [ref=f1e72]
+              - cell "ok — routes via counting proxy" [ref=f1e73]:
+                - generic [ref=f1e74]:
+                  - generic [ref=f1e76]: ok
+                  - generic [ref=f1e77]: — routes via counting proxy
+            - row [ref=f1e78]:
+              - cell "M5" [ref=f1e79]
+              - cell "Claude Code CLI" [ref=f1e80]:
+                - generic [ref=f1e81]: Claude Code
+                - generic [ref=f1e82]: CLI
+              - cell "2.1.308" [ref=f1e83]
+              - cell "opus-5.5·sonnet-5·fable-5.1·gpt6-astra" [ref=f1e84]
+              - cell "fleet :8320 → cliproxy :8317" [ref=f1e85]
+              - cell "ok — set ANTHROPIC_BASE_URL=:8320" [ref=f1e86]:
+                - generic [ref=f1e87]:
+                  - generic [ref=f1e89]: ok
+                  - generic [ref=f1e90]: — set ANTHROPIC_BASE_URL=:8320
+            - row [ref=f1e91]:
+              - cell "M5" [ref=f1e92]
+              - cell "claudex CLI wrapper" [ref=f1e93]:
+                - generic [ref=f1e94]: claudex
+                - generic [ref=f1e95]: CLI wrapper
+              - cell "custom" [ref=f1e96]
+              - cell "opus-5.5·sonnet-5·fable-5.1·gpt6-astra" [ref=f1e97]
+              - cell "fleet :8320 → cliproxy :8317" [ref=f1e98]
+              - cell "ok — opt-in overlay" [ref=f1e99]:
+                - generic [ref=f1e100]:
+                  - generic [ref=f1e102]: ok
+                  - generic [ref=f1e103]: — opt-in overlay
+            - row [ref=f1e104]:
+              - cell "M5" [ref=f1e105]
+              - cell "Codex CLI CLI" [ref=f1e106]:
+                - generic [ref=f1e107]: Codex CLI
+                - generic [ref=f1e108]: CLI
+              - cell "0.164.0" [ref=f1e109]
+              - cell "gpt6-astra" [ref=f1e110]
+              - cell "fleet :8320 → cliproxy :8317" [ref=f1e111]
+              - cell "ok — stable release" [ref=f1e112]:
+                - generic [ref=f1e113]:
+                  - generic [ref=f1e115]: ok
+                  - generic [ref=f1e116]: — stable release
+            - row [ref=f1e117]:
+              - cell "M5" [ref=f1e118]
+              - cell "Cursor Desktop IDE" [ref=f1e119]:
+                - generic [ref=f1e120]: Cursor
+                - generic [ref=f1e121]: Desktop IDE
+              - cell "latest" [ref=f1e122]
+              - cell "opus-5.5·sonnet-5·fable-5.1·gpt6-astra" [ref=f1e123]
+              - cell "fleet :8320 / native" [ref=f1e124]
+              - cell "partial — point base URL at :8320 to track" [ref=f1e125]:
+                - generic [ref=f1e126]:
+                  - generic [ref=f1e128]: partial
+                  - generic [ref=f1e129]: — point base URL at :8320 to track
+            - row [ref=f1e130]:
+              - cell "M5" [ref=f1e131]
+              - cell "fleetd Counting proxy" [ref=f1e132]:
+                - generic [ref=f1e133]: fleetd
+                - generic [ref=f1e134]: Counting proxy
+              - cell "0.1.0" [ref=f1e135]
+              - cell "opus-5.5·sonnet-5·fable-5.1·gpt6-astra" [ref=f1e136]
+              - cell "127.0.0.1:8320" [ref=f1e137]
+              - cell "ok — this service · always-on" [ref=f1e138]:
+                - generic [ref=f1e139]:
+                  - generic [ref=f1e141]: ok
+                  - generic [ref=f1e142]: — this service · always-on
+            - row [ref=f1e143]:
+              - cell "M2 · MacBook Air secondary 1 harness" [ref=f1e144]:
+                - generic [ref=f1e145]:
+                  - generic [ref=f1e147]: M2 · MacBook Air
+                  - generic [ref=f1e148]: secondary
+                  - generic [ref=f1e149]: 1 harness
+            - row [ref=f1e150]:
+              - cell "M2" [ref=f1e151]
+              - cell "fleetd Counting proxy" [ref=f1e152]:
+                - generic [ref=f1e153]: fleetd
+                - generic [ref=f1e154]: Counting proxy
+              - cell "0.1.0" [ref=f1e155]
+              - cell "opus-5.5·sonnet-5·fable-5.1·gpt6-astra" [ref=f1e156]
+              - cell "127.0.0.1:8320 → M5 heartbeat" [ref=f1e157]
+              - cell "partial — deploy via dotfiles render" [ref=f1e158]:
+                - generic [ref=f1e159]:
+                  - generic [ref=f1e161]: partial
+                  - generic [ref=f1e162]: — deploy via dotfiles render
+        - contentinfo [ref=f1e163]:
+          - generic [ref=f1e164]: Claude
+          - generic [ref=f1e167]: GPT
+          - generic [ref=f1e170]: operational
+          - generic [ref=f1e172]: partial
+          - generic [ref=f1e174]: down
+    - iframe [active] [ref=e15]:
+      - generic [ref=f2e3]:
+        - paragraph [ref=f2e6]: Welcome to CLI Proxy API.
+        - generic [ref=f2e7]:
+          - banner [ref=f2e8]:
+            - generic "CLI Proxy API Management Center" [ref=f2e10]
+            - button "Language" [ref=f2e12] [cursor=pointer]:
+              - generic [ref=f2e13]: English
+          - main [ref=f2e17]:
+            - generic [ref=f2e18]:
+              - heading "Management Center" [level=1] [ref=f2e19]
+              - generic [ref=f2e20]:
+                - generic [ref=f2e21]:
+                  - generic [ref=f2e22]:
+                    - generic [ref=f2e23]: Current URL
+                    - button "Change" [ref=f2e24] [cursor=pointer]
+                  - generic "http://127.0.0.1:8317" [ref=f2e25]
+                - generic [ref=f2e27]:
+                  - generic [ref=f2e28]: Management Key
+                  - generic [ref=f2e29]:
+                    - textbox "Management Key" [active] [ref=f2e30]:
+                      - /placeholder: Enter the management key
+                    - button "Show key" [ref=f2e31] [cursor=pointer]
+                - generic [ref=f2e36] [cursor=pointer]:
+                  - checkbox "Remember password" [ref=f2e37]
+                  - generic [ref=f2e39]: Remember password
+                - button "Login" [ref=f2e41] [cursor=pointer]
+    - iframe [ref=e16]
+  - generic [ref=e17]:
+    - generic [ref=e18]: fleetd :8320
+    - generic [ref=e20]: cliproxy :8317
+    - generic [ref=e22]: desktop-proxy :8789
+    - generic [ref=e24]: auto-router :8790
+    - generic [ref=e26]: 2/4 services up · 20:03:00

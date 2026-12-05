@@ -1,0 +1,1607 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fleet Hub — Inference Sources, Harnesses &amp; ACP Console</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+      color: var(--foreground);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Navigation Tabs */
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--foreground);
+      background: var(--secondary);
+    }
+
+    .tab-btn.active {
+      color: var(--primary-foreground);
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .tab-count {
+      font-family: var(--font-mono, ui-monospace, monospace);
+      font-size: 11px;
+      opacity: 0.85;
+    }
+
+    .sync-stamp {
+      font-family: var(--font-mono, ui-monospace, monospace);
+      font-size: 11px;
+      color: var(--muted-foreground);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-success { background: var(--success); }
+    .dot-warning { background: var(--warning); }
+    .dot-destructive { background: var(--destructive); }
+    .dot-info { background: var(--info); }
+    .dot-muted { background: var(--muted-foreground); }
+
+    /* Pages */
+    .page {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .page.active {
+      display: flex;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--card);
+      color: var(--card-foreground);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted-foreground);
+      margin: 2px 0 0 0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted-foreground);
+      font-weight: 500;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .kpi-note {
+      font-size: 11.5px;
+      color: var(--muted-foreground);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      white-space: nowrap;
+    }
+
+    .badge-mono {
+      font-family: var(--font-mono, ui-monospace, monospace);
+    }
+
+    .badge-success {
+      border-color: var(--success);
+      color: var(--success);
+      background: transparent;
+    }
+
+    .badge-warning {
+      border-color: var(--warning);
+      color: var(--warning);
+      background: var(--warning-surface);
+    }
+
+    .badge-destructive {
+      border-color: var(--destructive);
+      color: var(--destructive);
+      background: var(--destructive-surface);
+    }
+
+    .badge-accent {
+      border-color: var(--accent);
+      color: var(--accent-foreground);
+      background: var(--accent-surface);
+    }
+
+    .badge-info {
+      border-color: var(--info);
+      color: var(--info);
+      background: transparent;
+    }
+
+    /* Fixed-height Chart Container */
+    .chart-box {
+      width: 100%;
+      height: 186px;
+      position: relative;
+    }
+
+    .arch-box {
+      width: 100%;
+      height: 248px;
+      overflow-x: auto;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 180px;
+      background: var(--card);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--ring);
+      box-shadow: 0 0 0 2px var(--accent-surface);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .pill-label {
+      font-size: 11px;
+      color: var(--muted-foreground);
+      margin-right: 2px;
+      font-weight: 500;
+    }
+
+    .pill {
+      appearance: none;
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-family: inherit;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+
+    .pill:hover {
+      border-color: var(--ring);
+    }
+
+    .pill.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+
+    /* Model Chips */
+    .model-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .model-chip {
+      appearance: none;
+      background: var(--code-background);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) - 2px);
+      padding: 4px 8px;
+      font-family: var(--font-mono, ui-monospace, monospace);
+      font-size: 11.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 120ms ease, transform 80ms ease;
+    }
+
+    .model-chip:hover {
+      border-color: var(--ring);
+    }
+
+    .model-chip:active {
+      transform: scale(0.98);
+    }
+
+    .fam-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted-foreground);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .cell-center {
+      text-align: center;
+    }
+
+    /* Toggle Switch */
+    .toggle-banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    .switch-input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .switch-track {
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--muted);
+      border: 1px solid var(--border);
+      position: relative;
+      transition: background 140ms ease, border-color 140ms ease;
+      flex-shrink: 0;
+    }
+
+    .switch-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: var(--foreground);
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 140ms ease, background 140ms ease;
+    }
+
+    .switch-input:checked + .switch-track {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .switch-input:checked + .switch-track .switch-thumb {
+      transform: translateX(16px);
+      background: var(--primary-foreground);
+    }
+
+    /* Picker Rows */
+    .picker-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .picker-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .picker-item:first-child {
+      padding-top: 0;
+    }
+
+    .picker-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .picker-cb {
+      margin-top: 2px;
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .picker-title {
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    .picker-desc {
+      font-size: 11.5px;
+      color: var(--muted-foreground);
+      margin-top: 2px;
+    }
+
+    /* Code Blocks & Buttons */
+    .code-row {
+      background: var(--code-background);
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) - 2px);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .code-row code {
+      font-family: var(--font-mono, ui-monospace, monospace);
+      font-size: 11.5px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .btn {
+      appearance: none;
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) - 2px);
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .btn:hover {
+      border-color: var(--ring);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+
+    .summary-pre {
+      background: var(--code-background);
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) - 2px);
+      padding: 10px 12px;
+      font-family: var(--font-mono, ui-monospace, monospace);
+      font-size: 11.5px;
+      white-space: pre-wrap;
+      margin: 8px 0 0 0;
+      line-height: 1.5;
+    }
+
+    details > summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      user-select: none;
+    }
+
+    details > summary:hover {
+      color: var(--foreground);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      background: var(--popover);
+      color: var(--popover-foreground);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 7px 12px;
+      font-size: 12px;
+      font-family: var(--font-mono, ui-monospace, monospace);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 140ms ease, transform 140ms ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .node-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .node-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .node-row:first-child { padding-top: 0; }
+
+    .mono { font-family: var(--font-mono, ui-monospace, monospace); }
+    .muted { color: var(--muted-foreground); }
+
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Tab Navigation -->
+    <nav class="nav-bar" aria-label="Fleet Console Pages">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-page="overview">
+          Overview
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-page="sources">
+          Sources &amp; Models <span class="tab-count" id="nav-model-count">114</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-page="harnesses">
+          Harnesses &amp; Matrix
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-page="acp">
+          ACP Picker <span class="tab-count">5</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-page="review">
+          Review &amp; Ops
+        </button>
+      </div>
+      <div class="sync-stamp">
+        <span class="dot dot-success"></span>
+        <span>Pulled 2026-11-22 11:07</span>
+      </div>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 1: OVERVIEW & TOPOLOGY                               -->
+    <!-- ========================================================= -->
+    <section class="page active" id="page-overview">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Active Sources</div>
+          <div class="kpi-value">5 / 5</div>
+          <div class="kpi-note">All 5 in T3 Orchestrator</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Total Models</div>
+          <div class="kpi-value" id="kpi-total-models">114</div>
+          <div class="kpi-note">Live-synced catalog</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">CLIProxy Routable</div>
+          <div class="kpi-value">4 of 5</div>
+          <div class="kpi-note">Ghost + Google + Grok + OC Go</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Client-Only</div>
+          <div class="kpi-value">1 (Cursor)</div>
+          <div class="kpi-note">Still in T3 Orchestrator</div>
+        </div>
+      </div>
+
+      <!-- Fixed-Height Horizontal Bar Chart -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Model Inventory by Active Inference Source (114 Total)</h2>
+            <p class="card-sub">4 of 5 sources can route through <code>cliproxy (:8317)</code>; all 5 are available to T3 Orchestrator</p>
+          </div>
+          <div class="pill-row">
+            <span class="badge"><span class="fam-dot" style="background:var(--chart-1)"></span>In CLIProxy Now</span>
+            <span class="badge"><span class="fam-dot" style="background:var(--chart-2)"></span>Can Add to CLIProxy (HTTP 200 Verified)</span>
+            <span class="badge"><span class="fam-dot" style="background:var(--chart-3)"></span>T3 Orchestrator Only (Cursor)</span>
+          </div>
+        </div>
+        <div class="chart-box" id="source-bar-chart"></div>
+      </div>
+
+      <!-- Architecture Topology SVG -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Inference Routing Topology (Sources → CLIProxy / T3 → Harnesses)</h2>
+            <p class="card-sub">Dashed link shows the <code>cliproxyapi -antigravity-login</code> bridge that unlocks Gemini 4 Neon in Claude Code &amp; Codex</p>
+          </div>
+        </div>
+        <div class="arch-box">
+          <svg viewBox="0 0 696 244" width="100%" height="244" role="img" aria-label="Fleet Inference Routing Architecture" style="min-width:560px;display:block;">
+            <defs>
+              <marker id="arr-solid" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--muted-foreground)" />
+              </marker>
+              <marker id="arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-2)" />
+              </marker>
+            </defs>
+
+            <!-- Column Headers -->
+            <text x="10" y="15" font-size="10" font-weight="600" fill="var(--muted-foreground)" letter-spacing="0.06em">5 ACTIVE SOURCES</text>
+            <text x="248" y="15" font-size="10" font-weight="600" fill="var(--muted-foreground)" letter-spacing="0.06em">ROUTING / PROXY LAYER</text>
+            <text x="486" y="15" font-size="10" font-weight="600" fill="var(--muted-foreground)" letter-spacing="0.06em">HARNESSES &amp; ACPS</text>
+
+            <!-- Left Column: Sources -->
+            <!-- 1. GhostCLI -->
+            <rect x="8" y="26" width="192" height="36" rx="6" fill="var(--secondary)" stroke="var(--chart-1)" stroke-width="1.5" />
+            <circle cx="21" cy="44" r="4" fill="var(--chart-1)" />
+            <text x="31" y="42" font-size="11.5" font-weight="600" fill="var(--foreground)">GhostCLI.cloud</text>
+            <text x="31" y="55" font-size="10" fill="var(--muted-foreground)">10 models · live-http</text>
+
+            <!-- 2. Google One AI -->
+            <rect x="8" y="70" width="192" height="36" rx="6" fill="var(--secondary)" stroke="var(--chart-2)" stroke-width="1.5" />
+            <circle cx="21" cy="88" r="4" fill="var(--chart-2)" />
+            <text x="31" y="86" font-size="11.5" font-weight="600" fill="var(--foreground)">Google One AI</text>
+            <text x="31" y="99" font-size="10" fill="var(--muted-foreground)">9 models · Neon / Argon</text>
+
+            <!-- 3. Cursor -->
+            <rect x="8" y="116" width="192" height="34" rx="6" fill="var(--secondary)" stroke="var(--border)" stroke-width="1.2" />
+            <circle cx="21" cy="133" r="4" fill="var(--chart-3)" />
+            <text x="31" y="131" font-size="11.5" font-weight="600" fill="var(--foreground)">Cursor Subscription</text>
+            <text x="31" y="143" font-size="10" fill="var(--muted-foreground)">49 models · T3 Orchestrator</text>
+
+            <!-- 4. xAI Grok -->
+            <rect x="8" y="158" width="192" height="34" rx="6" fill="var(--secondary)" stroke="var(--chart-2)" stroke-width="1.4" />
+            <circle cx="21" cy="175" r="4" fill="var(--chart-2)" />
+            <text x="31" y="173" font-size="11.5" font-weight="600" fill="var(--foreground)">xAI / Grok (api.x.ai/v1)</text>
+            <text x="31" y="185" font-size="10" fill="var(--muted-foreground)">4 models · HTTP 200 verified</text>
+
+            <!-- 5. OpenCode Go -->
+            <rect x="8" y="200" width="192" height="34" rx="6" fill="var(--secondary)" stroke="var(--chart-2)" stroke-width="1.4" />
+            <circle cx="21" cy="217" r="4" fill="var(--chart-2)" />
+            <text x="31" y="215" font-size="11.5" font-weight="600" fill="var(--foreground)">OpenCode Go (zen/go/v1)</text>
+            <text x="31" y="227" font-size="10" fill="var(--muted-foreground)">42 models · HTTP 200 verified</text>
+
+            <!-- Center Column: Proxy & T3 Coordinator -->
+            <rect x="246" y="26" width="192" height="80" rx="8" fill="var(--code-background)" stroke="var(--chart-1)" stroke-width="1.5" />
+            <text x="258" y="45" font-size="12" font-weight="700" fill="var(--foreground)">CLIProxy (:8317)</text>
+            <text x="258" y="60" font-size="10" fill="var(--muted-foreground)">Can unify 4 of 5 sources (65 models)</text>
+            <text x="258" y="75" font-size="10" fill="var(--success)">● Now: GhostCLI (10 models)</text>
+            <text x="258" y="90" font-size="10" fill="var(--chart-2)">★ Add: Google + Grok + OC Go</text>
+
+            <rect x="246" y="122" width="192" height="112" rx="8" fill="var(--code-background)" stroke="var(--border)" stroke-width="1.2" />
+            <text x="258" y="142" font-size="12" font-weight="700" fill="var(--foreground)">T3 Code Orchestrator</text>
+            <text x="258" y="157" font-size="10" fill="var(--muted-foreground)">Reaches ALL 5 sources (114 models)</text>
+            <text x="258" y="175" font-size="10" fill="var(--foreground)">• 4 sources via CLIProxy + native</text>
+            <text x="258" y="191" font-size="10" fill="var(--foreground)">• Cursor via native T3 driver</text>
+            <text x="258" y="207" font-size="10" fill="var(--foreground)">• delegate_task across all 114</text>
+            <text x="258" y="223" font-size="10" fill="var(--muted-foreground)">• Universal + Native ACP bus</text>
+
+            <!-- Right Column: Harnesses -->
+            <rect x="484" y="26" width="204" height="88" rx="8" fill="var(--secondary)" stroke="var(--chart-1)" stroke-width="1.2" />
+            <text x="496" y="44" font-size="11.5" font-weight="700" fill="var(--foreground)">Universal Harnesses</text>
+            <text x="496" y="59" font-size="10.5" fill="var(--foreground)">Claude Code · Codex · Pi</text>
+            <text x="496" y="74" font-size="10.5" fill="var(--foreground)">OpenCode · Cline · +Goose</text>
+            <text x="496" y="90" font-size="10" fill="var(--chart-2)">+ M2 PR-Agent (ghost-pr-review)</text>
+            <text x="496" y="104" font-size="9.5" fill="var(--muted-foreground)">Get all 4 CLIProxy sources (65 models)</text>
+
+            <rect x="484" y="126" width="204" height="108" rx="8" fill="var(--secondary)" stroke="var(--border)" stroke-width="1.2" />
+            <text x="496" y="145" font-size="11.5" font-weight="700" fill="var(--foreground)">Native Client Harnesses</text>
+            <text x="496" y="164" font-size="10.5" fill="var(--foreground)">• Antigravity (+ Gemini CLI)</text>
+            <text x="496" y="182" font-size="10.5" fill="var(--foreground)">• Cursor Agent (49 models)</text>
+            <text x="496" y="200" font-size="10.5" fill="var(--foreground)">• Grok CLI (4 models)</text>
+            <text x="496" y="218" font-size="10.5" fill="var(--foreground)">• OpenCode Go (42 models)</text>
+
+            <!-- Connectors -->
+            <!-- GhostCLI -> CLIProxy -->
+            <path d="M 200 44 L 243 44" stroke="var(--chart-1)" stroke-width="1.8" fill="none" marker-end="url(#arr-solid)" />
+            <!-- Google One AI -> CLIProxy (dashed bridge!) -->
+            <path d="M 200 84 C 222 84, 222 64, 243 64" stroke="var(--chart-2)" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-accent)" />
+            <!-- Grok -> CLIProxy (dashed bridge!) -->
+            <path d="M 200 175 C 224 175, 220 78, 243 78" stroke="var(--chart-2)" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-accent)" />
+            <!-- OpenCode -> CLIProxy (dashed bridge!) -->
+            <path d="M 200 217 C 230 217, 224 92, 243 92" stroke="var(--chart-2)" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-accent)" />
+            <!-- Cursor -> T3 -->
+            <path d="M 200 133 C 220 133, 220 156, 243 156" stroke="var(--muted-foreground)" stroke-width="1.4" fill="none" marker-end="url(#arr-solid)" />
+            <!-- Grok -> T3 -->
+            <path d="M 200 175 L 243 175" stroke="var(--muted-foreground)" stroke-width="1.2" fill="none" marker-end="url(#arr-solid)" />
+            <!-- OpenCode -> T3 -->
+            <path d="M 200 217 C 222 217, 222 204, 243 204" stroke="var(--muted-foreground)" stroke-width="1.2" fill="none" marker-end="url(#arr-solid)" />
+
+            <!-- CLIProxy -> Universal -->
+            <path d="M 438 64 L 481 64" stroke="var(--chart-1)" stroke-width="1.8" fill="none" marker-end="url(#arr-solid)" />
+            <!-- T3 -> Native -->
+            <path d="M 438 178 L 481 178" stroke="var(--muted-foreground)" stroke-width="1.4" fill="none" marker-end="url(#arr-solid)" />
+            <!-- T3 -> Universal -->
+            <path d="M 438 144 C 460 144, 460 92, 481 92" stroke="var(--muted-foreground)" stroke-width="1.2" stroke-dasharray="3 3" fill="none" marker-end="url(#arr-solid)" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Fleet Nodes Sync Status -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">MacBook Air M5 (Primary)</h2>
+              <p class="card-sub mono">100.74.222.122 · source of truth</p>
+            </div>
+            <span class="badge badge-success">Synced</span>
+          </div>
+          <div class="node-row"><span>CLIProxy (:8317)</span><span class="badge badge-success">10/10 GhostCLI</span></div>
+          <div class="node-row"><span>CodeRabbit Plugin</span><span class="badge">Disabled</span></div>
+          <div class="node-row"><span>Skills (<code>ghost-review</code>, <code>pull-models</code>)</span><span class="badge badge-success">Active</span></div>
+          <div class="node-row"><span>Antigravity Bridge</span><span class="badge badge-warning">Ready to login</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">MacBook Air M2 (Always-On)</h2>
+              <p class="card-sub mono">100.106.153.25 · m2-ai</p>
+            </div>
+            <span class="badge badge-warning">CLIProxy Drift</span>
+          </div>
+          <div class="node-row"><span>CLIProxy (:8317)</span><span class="badge badge-warning">6/10 (stale 5.1)</span></div>
+          <div class="node-row"><span>PR-Agent (<code>ghost-pr-review</code>)</span><span class="badge badge-success">Tested 14s</span></div>
+          <div class="node-row"><span>GitHub Auth (<code>gh</code>)</span><span class="badge badge-success">nickaisbitt</span></div>
+          <div class="node-row"><span>Skills Synced</span><span class="badge badge-success">Active</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 2: SOURCES & FULL MODEL EXPLORER                     -->
+    <!-- ========================================================= -->
+    <section class="page" id="page-sources">
+      <div class="card filter-bar">
+        <div class="search-row">
+          <input type="search" id="model-search" class="search-input" placeholder="Search all 116 models (e.g. neon, fable, opus, glm, deepseek, grok)..." aria-label="Search models" />
+          <span class="badge badge-mono" id="filter-match-count">116 shown</span>
+          <button class="btn" id="clear-filters-btn" type="button">Reset</button>
+        </div>
+        <div class="pill-row" id="source-pills">
+          <span class="pill-label">Source:</span>
+        </div>
+        <div class="pill-row" id="family-pills">
+          <span class="pill-label">Family:</span>
+        </div>
+      </div>
+
+      <div id="sources-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+
+      <div class="card">
+        <div class="card-header" style="margin-bottom:8px;">
+          <h2 class="card-title">Excluded / Inactive Sources (No Active Subscription)</h2>
+          <span class="badge badge-destructive">Do Not Route</span>
+        </div>
+        <p class="card-sub" style="margin-bottom:10px;">Leftover config directories exist on M5, but these have no active billing and are excluded from <code>pull-models.py</code>:</p>
+        <div class="pill-row">
+          <span class="badge">OpenAI / ChatGPT Direct</span>
+          <span class="badge">Anthropic Direct</span>
+          <span class="badge">Kimi Direct</span>
+          <span class="badge">Qwen Direct</span>
+          <span class="badge">Z.ai Direct</span>
+          <span class="badge">Meta Direct</span>
+          <span class="badge">Ollama (stopped)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 3: HARNESSES & COMPATIBILITY MATRIX                  -->
+    <!-- ========================================================= -->
+    <section class="page" id="page-harnesses">
+      <div class="toggle-banner">
+        <div>
+          <div style="font-weight:600;font-size:13px;">Simulate <code>cliproxyapi -antigravity-login</code> Bridge</div>
+          <div class="card-sub">Toggle on to see how bridging Google One AI into CLIProxy (:8317) unlocks <code>gemini-4-neon</code> across every universal harness.</div>
+        </div>
+        <label class="switch-wrap">
+          <input type="checkbox" class="switch-input" id="bridge-toggle" checked />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span id="bridge-status-text">Bridge ON</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Source × Harness Compatibility Matrix</h2>
+            <p class="card-sub">Shows which of your 5 sources can feed each harness (including <code>Claude Code + Gemini 4 Neon</code>)</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Harness / ACP</th>
+                <th>Type</th>
+                <th class="cell-center">GhostCLI</th>
+                <th class="cell-center">Google One AI</th>
+                <th class="cell-center">Cursor</th>
+                <th class="cell-center">Grok</th>
+                <th class="cell-center">OpenCode Go</th>
+                <th>Live Status / Note</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" style="margin-bottom:8px;">
+          <h2 class="card-title">Disabled / Legacy Harnesses in T3 Code</h2>
+          <span class="badge">Keep Disabled</span>
+        </div>
+        <div class="pill-row">
+          <span class="badge mono">fx</span>
+          <span class="badge mono">kiro</span>
+          <span class="badge mono">muse</span>
+          <span class="badge mono">acpRegistry_glm_agent</span>
+          <span class="badge mono">acpRegistry_auggie_cli</span>
+          <span class="badge mono">acpRegistry_devin</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 4: ACP REGISTRY PICKER & ROLLOUT PLANNER             -->
+    <!-- ========================================================= -->
+    <section class="page" id="page-acp">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Recommended ACPs to Add</h2>
+              <p class="card-sub">Filtered from 46 official ACP Registry agents — BYOK / Google OAuth only</p>
+            </div>
+          </div>
+          <div id="acp-add-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Existing ACPs &amp; Upgrades</h2>
+              <p class="card-sub">Keep, drop, or enable fleet-wide bridges</p>
+            </div>
+          </div>
+          <div id="acp-existing-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Your Rollout Spec (Live)</h2>
+            <p class="card-sub">Toggle checkboxes above, then copy this summary back into chat to execute Step 3</p>
+          </div>
+          <button class="btn btn-primary" id="copy-plan-btn" type="button">Copy Rollout Plan</button>
+        </div>
+        <pre class="summary-pre" id="rollout-summary"></pre>
+      </div>
+
+      <div class="card">
+        <details>
+          <summary>Why the other 41 official ACP Registry agents were skipped (expand)</summary>
+          <div class="table-wrap" style="margin-top:10px;">
+            <table>
+              <thead>
+                <tr><th>Category</th><th>Agents in Official ACP Registry</th><th>Reason Skipped</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Already Native in T3</strong></td>
+                  <td class="mono">claude-acp, codex-acp, antigravity-acp, cursor, grok-build, opencode, pi-acp</td>
+                  <td>T3 Code already runs native drivers — ACP wrapper would duplicate them</td>
+                </tr>
+                <tr>
+                  <td><strong>No Active Subscription</strong></td>
+                  <td class="mono">amp-acp, auggie, bob, codebuddy-code, cortex-code, devin, factory-droid, github-copilot-cli, glm-acp-agent, junie, kimi-code, kiro, minimax-code, mistral-vibe, muse-code, nova, poolside, qoder, qwen-code</td>
+                  <td>Requires paid vendor plan you don't hold</td>
+                </tr>
+                <tr>
+                  <td><strong>Niche / Redundant BYOK</strong></td>
+                  <td class="mono">agoragentic-acp, autohand, corust-agent, crow-cli, dimcode, fast-agent, harn, kimchi, minion-code, sigit, vtcode</td>
+                  <td>Overlaps with Claude Code + Codex + OpenCode + Pi + Goose</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PAGE 5: REVIEW STACK & FLEET OPS PLAYBOOK                 -->
+    <!-- ========================================================= -->
+    <section class="page" id="page-review">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Option 1: T3 Coordinator (<code>ghost-review</code>)</h2>
+              <p class="card-sub">In-editor multi-model review via <code>delegate_task</code></p>
+            </div>
+            <span class="badge badge-success">Verified</span>
+          </div>
+          <div class="node-row"><span>CodeRabbit Plugin</span><span class="badge">Disabled in settings.json</span></div>
+          <div class="node-row"><span>Fast Default: <code>pi</code> (<code>ghost/gpt-6-astra</code>)</span><span class="badge badge-success">Passed · 16s</span></div>
+          <div class="node-row"><span>Cross-Model: <code>codex</code> (<code>claude-fable-5.2</code>)</span><span class="badge badge-success">Passed · 70s</span></div>
+          <div class="node-row"><span>Legacy: <code>acpRegistry_dirac</code></span><span class="badge badge-destructive">Timed out · 300s</span></div>
+          <div class="node-row"><span>Synced Nodes</span><span class="badge">M5 + M2</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Option 2: Open-Source PR-Agent</h2>
+              <p class="card-sub">Qodo <code>pr-agent 0.49.0</code> pointed at GhostCLI</p>
+            </div>
+            <span class="badge badge-success">Verified</span>
+          </div>
+          <div class="node-row"><span>M2 Live Test (<code>PODOMATOR#1357</code>, 20.8k tok)</span><span class="badge badge-success">Passed · 14s</span></div>
+          <div class="node-row"><span>M2 CLI Wrapper</span><span class="badge mono">~/.local/bin/ghost-pr-review</span></div>
+          <div class="node-row"><span>M2 GitHub CLI Auth</span><span class="badge badge-success">nickaisbitt</span></div>
+          <div class="node-row"><span>GitHub Action Template</span><span class="badge mono">pr-agent-github-action.yml</span></div>
+          <div class="node-row"><span>Subscription Cost</span><span class="badge badge-success">$0 / mo</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Quick Fleet Commands</h2>
+            <p class="card-sub">Click Copy to run on M5 or over SSH to M2</p>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <div style="font-size:12px;font-weight:600;">1. Pull latest models from all 5 active sources</div>
+            <div class="code-row">
+              <code>python3 "/Users/nickaisbitt/Projects/FLEET HUB/scripts/pull-models.py"</code>
+              <button class="btn copy-cmd" type="button">Copy</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:12px;font-weight:600;">2. Run CodeRabbit-style PR review on always-on M2</div>
+            <div class="code-row">
+              <code>ssh m2-ai '~/.local/bin/ghost-pr-review https://github.com/&lt;owner&gt;/&lt;repo&gt;/pull/&lt;num&gt;'</code>
+              <button class="btn copy-cmd" type="button">Copy</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:12px;font-weight:600;">3. Bridge Google One AI (Antigravity) into CLIProxy (:8317)</div>
+            <div class="code-row">
+              <code>/opt/homebrew/bin/cliproxyapi --config ~/.config/cliproxy/config.yaml -antigravity-login</code>
+              <button class="btn copy-cmd" type="button">Copy</button>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:12px;font-weight:600;">4. Mirror Fleet Hub config from M5 → M2</div>
+            <div class="code-row">
+              <code>"/Users/nickaisbitt/Projects/FLEET HUB/scripts/mirror-config.sh" m2</code>
+              <button class="btn copy-cmd" type="button">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Embedded Canonical Snapshot (auto-syncable from models-snapshot.json) -->
+  <script id="fleet-snapshot" type="application/json">
+{
+  "version": 1,
+  "updatedAt": "2026-11-22T11:56:02-05:00",
+  "sources": [
+    {
+      "id": "ghostcli",
+      "name": "GhostCLI.cloud",
+      "portability": "portable-api",
+      "endpoint": "https://ghostcli.cloud/v1",
+      "method": "live-http",
+      "models": [
+        "XiaomiMiMo/MiMo-V2.6-Pro",
+        "claude-fable-5.2",
+        "claude-opus-5-5",
+        "claude-sonnet-5",
+        "claude-sonnet-5-5",
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "gpt-6-astra",
+        "tencent/Hy4-preview",
+        "z-ai/glm-5.3",
+        "z-ai/glm-5.3-flash"
+      ],
+      "short": "GhostCLI",
+      "portabilityLabel": "In CLIProxy Now",
+      "color": "var(--chart-1)"
+    },
+    {
+      "id": "google_one_ai",
+      "name": "Google One AI (Antigravity OAuth)",
+      "portability": "cliproxy-bridgable",
+      "endpoint": "antigravity (~/.gemini)",
+      "method": "t3-cache (2026-11-22 11:54)",
+      "models": [
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
+        "gemini-3.8-flash",
+        "gemini-4-argon",
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+        "gemini-pro-orchestrator-g1-pro",
+        "gemini-pro-orchestrator-neon",
+        "gpt-oss-120b-medium"
+      ],
+      "short": "Google One AI",
+      "portabilityLabel": "CLIProxy via OAuth",
+      "color": "var(--chart-2)"
+    },
+    {
+      "id": "cursor",
+      "name": "Cursor Subscription",
+      "portability": "orchestrator-only",
+      "endpoint": "cursor (~/.cursor)",
+      "method": "t3-cache (2026-11-22 11:54)",
+      "models": [
+        "claude-fable-5",
+        "claude-fable-5-1",
+        "claude-fable-5-2",
+        "claude-haiku-4-5",
+        "claude-haiku-5-5",
+        "claude-opus-4-5",
+        "claude-opus-4-6",
+        "claude-opus-4-7",
+        "claude-opus-4-8",
+        "claude-opus-5",
+        "claude-opus-5-5",
+        "claude-sonnet-4",
+        "claude-sonnet-4-5",
+        "claude-sonnet-4-6",
+        "claude-sonnet-5",
+        "claude-sonnet-5-5",
+        "composer-2.5",
+        "deepseek-v41-flash-1017",
+        "default",
+        "gemini-2.5-flash",
+        "gemini-3-flash",
+        "gemini-3.1-pro",
+        "gemini-3.5-flash",
+        "gemini-3.8-flash",
+        "gemini-4-argon",
+        "gemini-4-carbon",
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+        "glm-5.2",
+        "glm-5p3",
+        "glm-5p3-flash",
+        "gpt-5-mini",
+        "gpt-5.1",
+        "gpt-5.2",
+        "gpt-5.3-codex",
+        "gpt-5.4",
+        "gpt-5.4-mini",
+        "gpt-5.4-nano",
+        "gpt-5.5",
+        "gpt-5.6-luna",
+        "gpt-5.6-sol",
+        "gpt-5.6-terra",
+        "grok-4.5",
+        "grok-4.6",
+        "grok-4.7",
+        "kimi-k2.7-code",
+        "kimi-k3",
+        "muse-spark-1.3",
+        "muse-wonder-1.0"
+      ],
+      "short": "Cursor",
+      "portabilityLabel": "T3 Orchestrator Only",
+      "color": "var(--chart-3)"
+    },
+    {
+      "id": "xai_grok",
+      "name": "xAI / Grok",
+      "portability": "cliproxy-bridgable",
+      "endpoint": "grok (~/.grok)",
+      "method": "live-cli",
+      "models": [
+        "grok-4.5",
+        "grok-4.6",
+        "grok-4.7",
+        "grok-4.7-build-fast"
+      ],
+      "short": "xAI / Grok",
+      "portabilityLabel": "CLIProxy via api.x.ai",
+      "color": "var(--chart-2)"
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode / OpenCode Go",
+      "portability": "cliproxy-bridgable",
+      "endpoint": "opencode (~/.config/opencode)",
+      "method": "live-cli",
+      "models": [
+        "opencode-go/beam-free",
+        "opencode-go/claude-haiku-5-5",
+        "opencode-go/deepseek-v4-pro",
+        "opencode-go/deepseek-v4.1-flash",
+        "opencode-go/gemini-4-argon",
+        "opencode-go/glm-5.3",
+        "opencode-go/glm-5.3-flash",
+        "opencode-go/gpt-5.6-luna",
+        "opencode-go/gpt-6-luna",
+        "opencode-go/grok-4.7",
+        "opencode-go/hy3",
+        "opencode-go/hy4",
+        "opencode-go/hy4-flash-free",
+        "opencode-go/hy4-preview",
+        "opencode-go/iceman-contributor-free",
+        "opencode-go/kimi-k2.7-code",
+        "opencode-go/kimi-k3",
+        "opencode-go/kimi-k3.1-pro",
+        "opencode-go/longcat-2.5",
+        "opencode-go/mimo-v2.5",
+        "opencode-go/mimo-v2.5-pro",
+        "opencode-go/mimo-v2.6-flash",
+        "opencode-go/mimo-v2.6-pro",
+        "opencode-go/minimax-m3",
+        "opencode-go/minimax-m3.1-flash",
+        "opencode-go/muse-spark-1.2-contributor",
+        "opencode-go/muse-spark-1.3-contributor",
+        "opencode-go/qwen3.7-plus",
+        "opencode-go/qwen3.8-flash",
+        "opencode-go/qwen3.8-max",
+        "opencode-go/qwen4-max",
+        "opencode-go/step-5-preview",
+        "opencode/beam-free",
+        "opencode/big-pickle",
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/flint-40b-free",
+        "opencode/hy4-flash-free",
+        "opencode/iceman-free",
+        "opencode/mimo-v2.6-flash-free",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/nemotron-3.5-super-vl-free",
+        "opencode/tidepool-alpha-free"
+      ],
+      "short": "OpenCode",
+      "portabilityLabel": "CLIProxy via zen/go/v1",
+      "color": "var(--chart-2)"
+    }
+  ]
+}
+  </script>
+
+  <script>
+    (function () {
+      const SNAPSHOT = JSON.parse(document.getElementById("fleet-snapshot").textContent);
+
+      // Family classifier
+      const FAMILIES = [
+        { id: "all", label: "All", color: "var(--foreground)" },
+        { id: "claude", label: "Claude", color: "var(--chart-1)" },
+        { id: "gemini", label: "Gemini", color: "var(--chart-2)" },
+        { id: "gpt", label: "GPT", color: "var(--chart-3)" },
+        { id: "grok", label: "Grok", color: "var(--chart-4)" },
+        { id: "glm", label: "GLM", color: "var(--chart-5)" },
+        { id: "deepseek", label: "DeepSeek", color: "var(--chart-6)" },
+        { id: "other", label: "Other", color: "var(--muted-foreground)" }
+      ];
+
+      function detectFamily(model) {
+        const m = model.toLowerCase();
+        if (m.includes("claude")) return "claude";
+        if (m.includes("gemini")) return "gemini";
+        if (m.includes("gpt") || m.includes("composer")) return "gpt";
+        if (m.includes("grok")) return "grok";
+        if (m.includes("glm")) return "glm";
+        if (m.includes("deepseek")) return "deepseek";
+        return "other";
+      }
+
+      function familyColor(famId) {
+        const f = FAMILIES.find(x => x.id === famId);
+        return f ? f.color : "var(--muted-foreground)";
+      }
+
+      // Toast helper
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1600);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(label || ("Copied: " + text))).catch(() => showToast("Copy failed"));
+        } else {
+          showToast(text);
+        }
+      }
+
+      // Tabs
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const pages = document.querySelectorAll(".page");
+      tabBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.page;
+          tabBtns.forEach(b => {
+            const on = b === btn;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", String(on));
+          });
+          pages.forEach(p => p.classList.toggle("active", p.id === "page-" + target));
+        });
+      });
+
+      // Page 1: Horizontal SVG Bar Chart (fixed height 186px)
+      function renderBarChart() {
+        const container = document.getElementById("source-bar-chart");
+        const maxVal = Math.max(...SNAPSHOT.sources.map(s => s.models.length), 1);
+        const rowH = 34;
+        const padTop = 8;
+        const labelW = 162;
+        const rightPad = 76;
+        const chartW = 680;
+        const barArea = chartW - labelW - rightPad;
+
+        const bars = SNAPSHOT.sources.map((s, idx) => {
+          const y = padTop + idx * rowH;
+          const w = Math.max(10, Math.round((s.models.length / maxVal) * barArea));
+          const fill = s.portability === "portable-api" ? "var(--chart-1)"
+            : (s.portability === "cliproxy-bridgable" || s.portability === "oauth-locked") ? "var(--chart-2)" : "var(--chart-3)";
+          return `
+            <g>
+              <text x="${labelW - 10}" y="${y + 17}" text-anchor="end" font-size="12" font-weight="500" fill="var(--foreground)">${s.short}</text>
+              <rect x="${labelW}" y="${y + 4}" width="${barArea}" height="20" rx="4" fill="var(--secondary)" />
+              <rect x="${labelW}" y="${y + 4}" width="${w}" height="20" rx="4" fill="${fill}" />
+              <text x="${labelW + w + 8}" y="${y + 18}" font-size="11.5" font-weight="600" fill="var(--foreground)" style="font-variant-numeric:tabular-nums;">${s.models.length} <tspan fill="var(--muted-foreground)" font-weight="400">(${s.method.split(" ")[0]})</tspan></text>
+            </g>
+          `;
+        }).join("");
+
+        container.innerHTML = `<svg viewBox="0 0 ${chartW} 186" width="100%" height="186" role="img" aria-label="Models per inference source">${bars}</svg>`;
+      }
+
+      // Page 2: Sources & Model Explorer
+      let activeSource = "all";
+      let activeFamily = "all";
+      let searchTerm = "";
+
+      function initExplorerFilters() {
+        const sp = document.getElementById("source-pills");
+        const allBtn = document.createElement("button");
+        allBtn.type = "button";
+        allBtn.className = "pill active";
+        allBtn.textContent = "All (" + SNAPSHOT.sources.reduce((a, s) => a + s.models.length, 0) + ")";
+        allBtn.dataset.id = "all";
+        sp.appendChild(allBtn);
+
+        SNAPSHOT.sources.forEach(s => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "pill";
+          b.textContent = `${s.short} (${s.models.length})`;
+          b.dataset.id = s.id;
+          sp.appendChild(b);
+        });
+
+        sp.addEventListener("click", e => {
+          const btn = e.target.closest(".pill");
+          if (!btn) return;
+          activeSource = btn.dataset.id;
+          sp.querySelectorAll(".pill").forEach(x => x.classList.toggle("active", x === btn));
+          renderSourcesList();
+        });
+
+        const fp = document.getElementById("family-pills");
+        FAMILIES.forEach(f => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "pill" + (f.id === "all" ? " active" : "");
+          b.textContent = f.label;
+          b.dataset.id = f.id;
+          fp.appendChild(b);
+        });
+
+        fp.addEventListener("click", e => {
+          const btn = e.target.closest(".pill");
+          if (!btn) return;
+          activeFamily = btn.dataset.id;
+          fp.querySelectorAll(".pill").forEach(x => x.classList.toggle("active", x === btn));
+          renderSourcesList();
+        });
+
+        const searchEl = document.getElementById("model-search");
+        searchEl.addEventListener("input", () => {
+          searchTerm = searchEl.value.trim().toLowerCase();
+          renderSourcesList();
+        });
+
+        document.getElementById("clear-filters-btn").addEventListener("click", () => {
+          activeSource = "all";
+          activeFamily = "all";
+          searchTerm = "";
+          searchEl.value = "";
+          sp.querySelectorAll(".pill").forEach((x, i) => x.classList.toggle("active", i === 0));
+          fp.querySelectorAll(".pill").forEach((x, i) => x.classList.toggle("active", i === 0));
+          renderSourcesList();
+        });
+      }
+
+      function renderSourcesList() {
+        const listEl = document.getElementById("sources-list");
+        let totalShown = 0;
+        const blocks = [];
+
+        SNAPSHOT.sources.forEach(src => {
+          if (activeSource !== "all" && src.id !== activeSource) return;
+          const filtered = src.models.filter(m => {
+            if (activeFamily !== "all" && detectFamily(m) !== activeFamily) return false;
+            if (searchTerm && !m.toLowerCase().includes(searchTerm) && !src.name.toLowerCase().includes(searchTerm)) return false;
+            return true;
+          });
+          if (!filtered.length && (searchTerm || activeFamily !== "all")) return;
+          totalShown += filtered.length;
+
+          const portBadgeClass = src.portability === "portable-api" ? "badge-success"
+            : (src.portability === "cliproxy-bridgable" || src.portability === "oauth-locked") ? "badge-info" : "";
+
+          const chips = filtered.map(m => {
+            const fam = detectFamily(m);
+            return `<button type="button" class="model-chip" data-model="${m}" title="Click to copy model ID"><span class="fam-dot" style="background:${familyColor(fam)}"></span>${m}</button>`;
+          }).join("");
+
+          blocks.push(`
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">${src.name}</h3>
+                  <p class="card-sub mono">${src.endpoint} · ${src.method}</p>
+                </div>
+                <div class="pill-row">
+                  <span class="badge ${portBadgeClass}">${src.portabilityLabel}</span>
+                  <span class="badge badge-mono">${filtered.length} / ${src.models.length}</span>
+                </div>
+              </div>
+              <div class="model-grid">${chips}</div>
+            </div>
+          `);
+        });
+
+        document.getElementById("filter-match-count").textContent = `${totalShown} shown`;
+        listEl.innerHTML = blocks.length ? blocks.join("") : `<div class="card"><span class="muted">No models match your current filter.</span></div>`;
+      }
+
+      document.getElementById("sources-list").addEventListener("click", e => {
+        const chip = e.target.closest(".model-chip");
+        if (!chip) return;
+        copyText(chip.dataset.model, "Copied: " + chip.dataset.model);
+      });
+
+      // Page 3: Harnesses & Compatibility Matrix
+      const HARNESSES = [
+        { name: "T3 Orchestrator", id: "delegate_task", kind: "Coordinator", ghost: "yes", google: "yes", cursor: "yes", grok: "yes", opencode: "yes", status: "All 5 Sources", badge: "badge-success", note: "Can delegate across all 114 models natively + via CLIProxy" },
+        { name: "Claude Code", id: "claudeAgent", kind: "Universal", ghost: "yes", google: "bridge", cursor: "no", grok: "bridge", opencode: "bridge", status: "Enabled", badge: "badge-success", note: "Via CLIProxy :8317 — gets all 4 HTTP sources (65 models)" },
+        { name: "Codex", id: "codex", kind: "Universal", ghost: "yes", google: "bridge", cursor: "no", grok: "bridge", opencode: "bridge", status: "Prune dead OpenAI", badge: "badge-warning", note: "Via CLIProxy :8317 — gets all 4 HTTP sources" },
+        { name: "OpenCode", id: "opencode", kind: "Hybrid", ghost: "yes", google: "bridge", cursor: "no", grok: "bridge", opencode: "yes", status: "Fix fleet/5.1 slug", badge: "badge-warning", note: "42 native Go/Free + CLIProxy models" },
+        { name: "Pi", id: "pi", kind: "Universal", ghost: "yes", google: "bridge", cursor: "no", grok: "bridge", opencode: "bridge", status: "Expand 2 → 65", badge: "badge-success", note: "Fastest T3 review delegate (16s); routes via CLIProxy" },
+        { name: "Cline (ACP)", id: "acpRegistry_cline", kind: "Universal ACP", ghost: "yes", google: "bridge", cursor: "no", grok: "bridge", opencode: "bridge", status: "Enabled", badge: "badge-success", note: "OpenAI-compatible via CLIProxy :8317" },
+        { name: "Goose (ACP)", id: "goose (new)", kind: "Universal ACP", ghost: "yes", google: "bridge", cursor: "no", grok: "bridge", opencode: "bridge", status: "Recommended Add", badge: "badge-info", note: "Rust autonomous agent + MCP via CLIProxy :8317" },
+        { name: "Antigravity", id: "antigravity", kind: "Native", ghost: "no", google: "yes", cursor: "no", grok: "no", opencode: "no", status: "Enabled", badge: "badge-success", note: "Native Google One AI (9 models incl. Neon & Argon)" },
+        { name: "Cursor", id: "cursor", kind: "Native", ghost: "no", google: "no", cursor: "yes", grok: "no", opencode: "no", status: "T3 Orchestrator", badge: "badge-success", note: "49 models (client-only RPC; orchestratable by T3)" },
+        { name: "Grok CLI", id: "grok", kind: "Native", ghost: "no", google: "no", cursor: "no", grok: "yes", opencode: "no", status: "Enabled", badge: "badge-success", note: "Native xAI Grok 4.5–4.7 (also HTTP-routable to CLIProxy)" },
+        { name: "M2 PR-Agent", id: "ghost-pr-review", kind: "Bot (M2)", ghost: "yes", google: "bridge", cursor: "no", grok: "bridge", opencode: "bridge", status: "Tested 14s", badge: "badge-success", note: "Always-on CodeRabbit replacement on m2-ai via CLIProxy" }
+      ];
+
+      const bridgeToggle = document.getElementById("bridge-toggle");
+      const bridgeText = document.getElementById("bridge-status-text");
+
+      function cellSymbol(mode, bridgeOn) {
+        if (mode === "yes") return `<span class="badge badge-success">● Live</span>`;
+        if (mode === "bridge") {
+          return bridgeOn
+            ? `<span class="badge badge-info">★ Bridged</span>`
+            : `<span class="muted">—</span>`;
+        }
+        return `<span class="muted">—</span>`;
+      }
+
+      function renderMatrix() {
+        const on = bridgeToggle.checked;
+        bridgeText.textContent = on ? "Bridge ON (+Neon in all Universal)" : "Bridge OFF (Native only)";
+        const tbody = document.getElementById("matrix-tbody");
+        tbody.innerHTML = HARNESSES.map(h => `
+          <tr>
+            <td><strong>${h.name}</strong><div class="mono muted" style="font-size:10.5px;">${h.id}</div></td>
+            <td><span class="badge">${h.kind}</span></td>
+            <td class="cell-center">${cellSymbol(h.ghost, on)}</td>
+            <td class="cell-center">${cellSymbol(h.google, on)}</td>
+            <td class="cell-center">${cellSymbol(h.cursor, on)}</td>
+            <td class="cell-center">${cellSymbol(h.grok, on)}</td>
+            <td class="cell-center">${cellSymbol(h.opencode, on)}</td>
+            <td><span class="badge ${h.badge}">${h.status}</span><div class="muted" style="font-size:11px;margin-top:2px;">${h.note}</div></td>
+          </tr>
+        `).join("");
+      }
+
+      bridgeToggle.addEventListener("change", () => {
+        renderMatrix();
+        // Keep ACP picker checkbox in sync
+        const cb = document.getElementById("pick-bridge-antigravity");
+        if (cb) { cb.checked = bridgeToggle.checked; renderRolloutPlan(); }
+      });
+
+      // Page 4: Interactive ACP & Rollout Picker
+      const ACP_ADD_OPTIONS = [
+        { id: "add-goose", label: "goose (Block · Rust)", desc: "Top pick — autonomous engineering agent with strong MCP support, routes to CLIProxy", checked: true, badge: "Top Pick" },
+        { id: "add-gemini", label: "gemini (Google Gemini CLI)", desc: "Native --acp using your Google One AI OAuth directly alongside Antigravity", checked: true, badge: "Google OAuth" },
+        { id: "add-kilo", label: "kilo (Kilo Code CLI)", desc: "Open-source Architect/Code/Debug modes with BYOK OpenAI-compatible routing", checked: false, badge: "Optional" },
+        { id: "add-opencode-v2", label: "opencode-v2", desc: "Next-gen OpenCode ACP for OpenCode Go + GhostCLI", checked: false, badge: "Preview" },
+        { id: "add-stakpak", label: "stakpak (DevOps Rust)", desc: "Dedicated infra / Docker / SSH / CI specialist ACP agent", checked: false, badge: "DevOps" }
+      ];
+
+      const ACP_EXISTING_OPTIONS = [
+        { id: "bridge-antigravity", label: "Bridge Google One AI → CLIProxy", desc: "Run cliproxyapi -antigravity-login so Claude Code / Codex / Pi / Goose can call gemini-4-neon", checked: true, badge: "High Impact" },
+        { id: "sync-m2-cliproxy", label: "Sync M2 CLIProxy (6 → 10 models)", desc: "Push M5's 10 live GhostCLI models (incl. fable-5.2 & sonnet-5-5) to always-on M2", checked: true, badge: "Fix Drift" },
+        { id: "expand-pi-prune-codex", label: "Expand Pi + Prune dead Codex/OpenCode slugs", desc: "Add all 10 GhostCLI models to Pi; remove dead unsubbed OpenAI models & stale fleet/fable-5.1", checked: true, badge: "Cleanup" },
+        { id: "keep-cline", label: "Keep Cline ACP", desc: "Working Ghost CLI OpenAI-compatible ACP agent", checked: true, badge: "Keep" },
+        { id: "drop-dirac", label: "Drop / Disable Dirac ACP", desc: "Timed out at 300s in live T3 delegation test", checked: true, badge: "Drop" },
+        { id: "keep-deepagents", label: "Keep DeepAgents ACP", desc: "LangChain general-purpose ACP agent", checked: false, badge: "Optional" }
+      ];
+
+      function renderPickerGroup(containerId, items) {
+        const el = document.getElementById(containerId);
+        el.innerHTML = items.map(item => `
+          <label class="picker-item" style="cursor:pointer;">
+            <div class="picker-left">
+              <input type="checkbox" class="picker-cb" id="pick-${item.id}" data-pick="${item.id}" ${item.checked ? "checked" : ""} />
+              <div>
+                <div class="picker-title">${item.label}</div>
+                <div class="picker-desc">${item.desc}</div>
+              </div>
+            </div>
+            <span class="badge">${item.badge}</span>
+          </label>
+        `).join("");
+      }
+
+      function renderRolloutPlan() {
+        const checked = id => {
+          const el = document.getElementById("pick-" + id);
+          return el ? el.checked : false;
+        };
+        const adds = ACP_ADD_OPTIONS.filter(x => checked(x.id)).map(x => x.id.replace("add-", ""));
+        const lines = [
+          "FLEET ROLLOUT PLAN",
+          "──────────────────",
+          "• Add ACPs:            " + (adds.length ? adds.join(", ") : "none"),
+          "• Existing ACPs:       " + [
+            checked("keep-cline") ? "keep Cline" : "drop Cline",
+            checked("drop-dirac") ? "disable Dirac" : "keep/fix Dirac",
+            checked("keep-deepagents") ? "keep DeepAgents" : "disable DeepAgents"
+          ].join(" | "),
+          "• Antigravity Bridge:  " + (checked("bridge-antigravity") ? "YES — bridge Google One AI into CLIProxy :8317 (unlocks Claude Code + Gemini 4 Neon)" : "NO — keep Google One AI native-only"),
+          "• M2 CLIProxy Sync:    " + (checked("sync-m2-cliproxy") ? "YES — sync 10/10 GhostCLI models to m2-ai" : "NO"),
+          "• Harness Cleanup:     " + (checked("expand-pi-prune-codex") ? "YES — expand Pi to 10 models, prune dead Codex OpenAI models & fleet/fable-5.1" : "NO")
+        ];
+        document.getElementById("rollout-summary").textContent = lines.join("\n");
+      }
+
+      function initPicker() {
+        renderPickerGroup("acp-add-list", ACP_ADD_OPTIONS);
+        renderPickerGroup("acp-existing-list", ACP_EXISTING_OPTIONS);
+        renderRolloutPlan();
+
+        document.getElementById("page-acp").addEventListener("change", e => {
+          if (e.target.id === "pick-bridge-antigravity") {
+            bridgeToggle.checked = e.target.checked;
+            renderMatrix();
+          }
+          renderRolloutPlan();
+        });
+
+        document.getElementById("copy-plan-btn").addEventListener("click", () => {
+          copyText(document.getElementById("rollout-summary").textContent, "Copied rollout plan!");
+        });
+      }
+
+      // Page 5: Copy commands
+      document.querySelectorAll(".copy-cmd").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const code = btn.previousElementSibling.textContent;
+          copyText(code, "Command copied!");
+        });
+      });
+
+      // Init all views
+      renderBarChart();
+      initExplorerFilters();
+      renderSourcesList();
+      renderMatrix();
+      initPicker();
+    })();
+  </script>
+</body>
+</html>

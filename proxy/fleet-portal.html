@@ -1,0 +1,248 @@
+<!--
+  Fleet Hub Portal Shell
+
+  DESIGN DECISIONS:
+  - Single-file architecture (HTML + CSS + JS) for zero-dependency deployment.
+    The portal is served by a minimal node:http server; splitting into separate
+    files would require either a build step or multiple route handlers, neither
+    of which is justified for a dashboard that changes infrequently.
+  - Iframes load backend UIs directly via 127.0.0.1:port rather than proxying
+    through this server. This avoids double-proxying latency, keeps each
+    backend's CORS/auth model intact, and means this server's compromise
+    cannot intercept backend traffic.
+  - Tab state is not persisted across reloads. The portal is an operational
+    tool, not an app; operators always want the default view on fresh load
+    to avoid stale context from a previous session.
+
+  SECURITY:
+  - Content-Security-Policy restricts script/style sources to 'self' and
+    'unsafe-inline' (required for the single-file pattern). frame-src is
+    scoped to http://127.0.0.1:* so iframes cannot be redirected to external
+    origins even if a tab's data-target attribute were tampered with.
+  - Each iframe uses sandbox="allow-scripts allow-same-origin allow-forms"
+    to prevent top-level navigation, popups, and access to the parent's
+    cookies/storage while still allowing the embedded UI to function.
+  - No external fonts, CDNs, or analytics. The portal must work fully
+    offline and leak no telemetry about fleet operations.
+
+  PERFORMANCE:
+  - CSS transitions on tab/frame switching are GPU-accelerated (opacity only)
+    to avoid layout thrash during rapid tab changes.
+  - Health checks use AbortSignal.timeout(3000) to prevent a hung backend
+    from blocking the entire check cycle; failed checks degrade gracefully
+    to "down" state without stalling the UI.
+  - Models tab uses lazy loading (src set on first activation) because the
+    /v1/models endpoint can be slow; other tabs load eagerly since their
+    backends respond in <100ms.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- CSP: inline scripts/styles required for single-file pattern; frame-src locked to localhost -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-src http://127.0.0.1:*">
+<title>Fleet Hub</title>
+<style>
+:root {
+  --ink: #e9eaee;
+  --ink-2: #9a9eac;
+  --ink-3: #7e8290;
+  --paper: #0c0d11;
+  --rule: #23262f;
+  --accent: #cf7a5a;
+  --up: #5fcf8e;
+  --tab-active: #1a1c23;
+  --tab-hover: #121419;
+  --mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; background: var(--paper); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+::selection { background: #2a3550; color: #fff; }
+
+/* Skip link: visible only on focus for keyboard users */
+.skip-link {
+ position: absolute; top: -100%; left: 16px; z-index: 100;
+ padding: 8px 14px; background: var(--accent); color: #fff;
+ font-family: var(--mono); font-size: 12px; border-radius: 0 0 6px 6px;
+ text-decoration: none; transition: top .15s ease;
+}
+.skip-link:focus { top: 0; }
+
+.shell { display: flex; flex-direction: column; height: 100vh; }
+
+/* ── Tab bar ── */
+.tabs {
+  display: flex; align-items: center; gap: 2px;
+  padding: 0 16px; height: 42px; flex-shrink: 0;
+  background: var(--paper); border-bottom: 1px solid var(--rule);
+}
+.tabs .brand {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  color: var(--accent); letter-spacing: .03em; margin-right: 20px;
+  display: flex; align-items: center; gap: 8px; user-select: none;
+}
+.tabs .brand .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 3px rgba(95,207,142,.14); }
+.tab {
+  font-family: var(--mono); font-size: 11px; letter-spacing: .02em;
+  color: var(--ink-3); padding: 8px 14px; border-radius: 6px 6px 0 0;
+  cursor: pointer; transition: all .15s ease; user-select: none;
+  border: 1px solid transparent; border-bottom: none; position: relative; top: 1px;
+  background: none; outline: none; -webkit-appearance: none; appearance: none;
+}
+.tab:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.tab:hover { color: var(--ink-2); background: var(--tab-hover); }
+.tab.active {
+  color: var(--ink); background: var(--tab-active);
+  border-color: var(--rule);
+}
+.tab .badge {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  margin-left: 6px; vertical-align: middle;
+}
+.tab .badge.up { background: var(--up); }
+.tab .badge.down { background: #d96a6a; }
+.tab .badge.unknown { background: var(--ink-3); }
+
+.spacer { flex: 1; }
+.clock { font-family: var(--mono); font-size: 11px; color: var(--ink-3); letter-spacing: .02em; }
+
+/* ── Frame container ── */
+.frames { flex: 1; position: relative; overflow: hidden; }
+.frame {
+  position: absolute; inset: 0; border: none; width: 100%; height: 100%;
+  opacity: 0; pointer-events: none; transition: opacity .2s ease;
+}
+.frame.active { opacity: 1; pointer-events: auto; z-index: 1; }
+
+/* ── Status strip ── */
+.status-strip {
+  display: flex; align-items: center; gap: 16px;
+  padding: 6px 16px; flex-shrink: 0;
+  background: var(--tab-active); border-top: 1px solid var(--rule);
+  font-family: var(--mono); font-size: 10px; color: var(--ink-3); letter-spacing: .02em;
+}
+.status-strip .svc { display: flex; align-items: center; gap: 5px; }
+.status-strip .svc .led { width: 5px; height: 5px; border-radius: 50%; }
+.status-strip .svc .led.up { background: var(--up); }
+.status-strip .svc .led.down { background: #d96a6a; }
+.status-strip .svc .led.checking { background: var(--ink-3); animation: pulse-led 1s infinite; }
+@keyframes pulse-led { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+</style>
+</head>
+<body>
+<a href="#frame-fleet" class="skip-link">Skip to content</a>
+<div class="shell">
+  <nav class="tabs" role="tablist" aria-label="Fleet Hub sections">
+    <div class="brand"><span class="dot"></span>FLEET HUB</div>
+    <button class="tab active" role="tab" aria-selected="true" aria-controls="frame-fleet" id="tab-fleet" data-target="fleet" tabindex="0">Fleet Status<span class="badge checking" id="badge-fleet" role="status" aria-label="Service status: checking"></span></button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="frame-proxy" id="tab-proxy" data-target="proxy" tabindex="-1">CLI Proxy<span class="badge checking" id="badge-proxy" role="status" aria-label="Service status: checking"></span></button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="frame-models" id="tab-models" data-target="models" tabindex="-1">Models<span class="badge checking" id="badge-models" role="status" aria-label="Service status: checking"></span></button>
+    <div class="spacer"></div>
+    <div class="clock" id="clock"></div>
+  </nav>
+
+  <div class="frames">
+    <iframe class="frame active" id="frame-fleet" role="tabpanel" aria-labelledby="tab-fleet" src="http://127.0.0.1:8320/" sandbox="allow-scripts allow-same-origin allow-forms" title="Fleet Status dashboard"></iframe>
+    <iframe class="frame" id="frame-proxy" role="tabpanel" aria-labelledby="tab-proxy" src="http://127.0.0.1:8317/management.html" sandbox="allow-scripts allow-same-origin allow-forms" title="CLI Proxy management panel"></iframe>
+    <iframe class="frame" id="frame-models" role="tabpanel" aria-labelledby="tab-models" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms" title="Available models listing"></iframe>
+  </div>
+
+  <div class="status-strip" aria-live="polite" aria-atomic="true">
+    <div class="svc"><span class="led checking" id="led-fleetd" role="img" aria-label="fleetd status: checking"></span>fleetd :8320</div>
+    <div class="svc"><span class="led checking" id="led-cliproxy" role="img" aria-label="cliproxy status: checking"></span>cliproxy :8317</div>
+    <div class="svc"><span class="led checking" id="led-desktop" role="img" aria-label="desktop-proxy status: checking"></span>desktop-proxy :8789</div>
+    <div class="svc"><span class="led checking" id="led-router" role="img" aria-label="auto-router status: checking"></span>auto-router :8790</div>
+    <div class="svc"><span class="led checking" id="led-proxy" role="img" aria-label="server proxy status: checking"></span>proxy :18765</div>
+    <div class="spacer"></div>
+    <div id="last-check">checking…</div>
+  </div>
+</div>
+
+<script>
+// ── Tab switching ──
+const tabs = Array.from(document.querySelectorAll('.tab[role="tab"]'));
+const frames = document.querySelectorAll('.frame');
+let modelsLoaded = false;
+
+function activateTab(tab) {
+  tabs.forEach(t => {
+    t.classList.remove('active');
+    t.setAttribute('aria-selected', 'false');
+    t.setAttribute('tabindex', '-1');
+  });
+  frames.forEach(f => f.classList.remove('active'));
+  tab.classList.add('active');
+  tab.setAttribute('aria-selected', 'true');
+  tab.setAttribute('tabindex', '0');
+  tab.focus();
+  const target = tab.dataset.target;
+  document.getElementById('frame-' + target).classList.add('active');
+  if (target === 'models' && !modelsLoaded) {
+    document.getElementById('frame-models').src = 'http://127.0.0.1:8789/v1/models';
+    modelsLoaded = true;
+  }
+}
+
+tabs.forEach(tab => {
+  tab.addEventListener('click', () => activateTab(tab));
+  tab.addEventListener('keydown', (e) => {
+    const idx = tabs.indexOf(tab);
+    let next = null;
+    switch (e.key) {
+      case 'ArrowRight': next = tabs[(idx + 1) % tabs.length]; break;
+      case 'ArrowLeft': next = tabs[(idx - 1 + tabs.length) % tabs.length]; break;
+      case 'Home': next = tabs[0]; break;
+      case 'End': next = tabs[tabs.length - 1]; break;
+      case 'Enter':
+      case ' ': e.preventDefault(); activateTab(tab); return;
+      default: return;
+    }
+    if (next) { e.preventDefault(); activateTab(next); }
+  });
+});
+
+// ── Clock ──
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('en-GB', { hour12: false }) + ' · ' + now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ── Health checks ──
+const services = [
+  { id: 'fleetd', url: 'http://127.0.0.1:8320/', badge: 'badge-fleet', led: 'led-fleetd' },
+  { id: 'cliproxy', url: 'http://127.0.0.1:8317/management.html', badge: 'badge-proxy', led: 'led-cliproxy' },
+  { id: 'desktop', url: 'http://127.0.0.1:8789/v1/models', badge: null, led: 'led-desktop' },
+  { id: 'router', url: 'http://127.0.0.1:8790/healthz', badge: null, led: 'led-router' },
+  { id: 'proxy', url: 'http://127.0.0.1:18765/v1/models', badge: null, led: 'led-proxy' },
+];
+
+async function checkHealth() {
+  const results = [];
+  for (const svc of services) {
+    let ok = false;
+    try {
+      const res = await fetch(svc.url, { signal: AbortSignal.timeout(3000) });
+      ok = res.ok || res.status === 401; // 401 means proxy is alive, just needs auth
+    } catch {}
+    results.push({ ...svc, ok });
+    const led = document.getElementById(svc.led);
+    led.className = 'led ' + (ok ? 'up' : 'down');
+    if (svc.badge) {
+      const badgeEl = document.getElementById(svc.badge);
+      badgeEl.className = 'badge ' + (ok ? 'up' : 'down');
+      badgeEl.setAttribute('aria-label', 'Service status: ' + (ok ? 'online' : 'offline'));
+    }
+  }
+  const upCount = results.filter(r => r.ok).length;
+  document.getElementById('last-check').textContent = upCount + '/' + results.length + ' services up · ' + new Date().toLocaleTimeString('en-GB', { hour12: false });
+}
+
+checkHealth();
+setInterval(checkHealth, 15000);
+</script>
+</body>
+</html>

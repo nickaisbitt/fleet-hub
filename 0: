@@ -1,0 +1,35 @@
+import json, subprocess, os
+
+keys_env = os.path.expanduser("~/.config/cliproxy/keys.env")
+local_key = ""
+with open(keys_env) as f:
+    for line in f:
+        if "LOCAL_API_KEY=" in line or "CLIPROXY_LOCAL_API_KEY=" in line:
+            local_key = line.strip().split("=", 1)[1]
+            break
+
+models = ["grok-4.7", "grok-4.6", "grok-4.5", "grok-4.7-build-fast"]
+
+print("=== GROK MODELS THROUGH CLIPROXY ===")
+for model in models:
+    payload = json.dumps({"model": model, "messages": [{"role": "user", "content": "Reply OK"}], "max_tokens": 5})
+    try:
+        r = subprocess.run(
+            ["curl", "-s", "--max-time", "30", "http://127.0.0.1:8317/v1/chat/completions",
+             "-H", f"Authorization: Bearer {local_key}",
+             "-H", "Content-Type: application/json",
+             "-d", payload],
+            capture_output=True, text=True, timeout=35
+        )
+        d = json.loads(r.stdout)
+        if "choices" in d and len(d["choices"]) > 0:
+            content = d["choices"][0].get("message", {}).get("content", "(empty)")[:40]
+            print(f" ✅ {model} → {content}")
+        elif "error" in d:
+            print(f" ❌ {model} → {str(d['error'])[:80]}")
+        else:
+            print(f" ❓ {model} → unexpected response")
+    except Exception as e:
+        print(f" ❌ {model} → {e}")
+
+print("\nDone.")

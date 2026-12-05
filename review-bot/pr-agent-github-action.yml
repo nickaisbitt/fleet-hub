@@ -1,0 +1,43 @@
+# Drop into any repository at: .github/workflows/pr-agent.yml
+#
+# Required repository secrets:
+#   GHOSTCLI_API_KEY   -> Your ghostcli.cloud API key
+#
+# Optional repository variables:
+#   GHOSTCLI_API_BASE  -> Defaults to https://ghostcli.cloud/v1
+#   PR_AGENT_MODEL     -> Defaults to openai/claude-sonnet-5
+
+name: PR-Agent (ghostcli.cloud)
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  pull-requests: write
+  contents: read
+
+jobs:
+  pr_agent_job:
+    if: ${{ github.event.sender.type != 'Bot' }}
+    runs-on: ubuntu-latest
+    name: GhostCLI PR Review
+    steps:
+      - name: Run PR-Agent
+        uses: qodo-ai/pr-agent@main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI__KEY: ${{ secrets.GHOSTCLI_API_KEY }}
+          OPENAI__API_BASE: ${{ vars.GHOSTCLI_API_BASE || 'https://ghostcli.cloud/v1' }}
+          CONFIG__MODEL: ${{ vars.PR_AGENT_MODEL || 'openai/claude-sonnet-5' }}
+          CONFIG__FALLBACK_MODELS: '["openai/claude-opus-5-5","openai/claude-fable-5.2"]'
+          CONFIG__CUSTOM_MODEL_MAX_TOKENS: '200000'
+          GITHUB_ACTION_CONFIG__AUTO_REVIEW: 'true'
+          GITHUB_ACTION_CONFIG__AUTO_DESCRIBE: 'true'
+          GITHUB_ACTION_CONFIG__AUTO_IMPROVE: 'false'
+          PR_REVIEWER__REQUIRE_SCORE_REVIEW: 'true'
+          PR_REVIEWER__REQUIRE_SECURITY_REVIEW: 'true'
+          PR_REVIEWER__NUM_CODE_SUGGESTIONS: '4'

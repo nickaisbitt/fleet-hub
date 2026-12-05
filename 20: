@@ -1,0 +1,37 @@
+import json, os
+
+path = os.path.expanduser("~/.grok/auth.json")
+try:
+    d = json.load(open(path))
+    print("=== ~/.grok/auth.json structure ===")
+    for k, v in d.items():
+        if isinstance(v, dict):
+            print(f"{k}:")
+            for sk, sv in v.items():
+                if isinstance(sv, str) and len(sv) > 20:
+                    print(f"  {sk}: {sv[:12]}...{sv[-4:]} (len={len(sv)})")
+                else:
+                    print(f"  {sk}: {sv}")
+        elif isinstance(v, str) and len(v) > 20:
+            print(f"{k}: {v[:12]}...{v[-4:]} (len={len(v)})")
+        else:
+            print(f"{k}: {v}")
+except Exception as e:
+    print(f"ERROR reading auth.json: {e}")
+
+print("\n=== What render.sh extracts ===")
+try:
+    d = json.load(open(path))
+    first_val = list(d.values())[0]
+    if isinstance(first_val, dict):
+        extracted = first_val.get("key", "")
+        if extracted:
+            print(f"Key: {extracted[:12]}...{extracted[-4:]} (len={len(extracted)})")
+        else:
+            print("Key field: EMPTY or missing")
+            print(f"Available fields: {list(first_val.keys())}")
+    else:
+        print(f"First value is not a dict: {type(first_val)}")
+        print(f"All top-level keys: {list(d.keys())}")
+except Exception as e:
+    print(f"Extract error: {e}")
