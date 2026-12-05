@@ -1,6 +1,6 @@
-# FLEET HUB
+# Fleet Hub
 
-Centralized configuration, proxy infrastructure, and skill store for the nickaisbitt AI agent fleet.
+Fleet Hub is a platform for managing cloud infrastructure deployments.
 
 ## Fleet Topology
 
