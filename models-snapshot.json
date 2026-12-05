@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T12:54:29-05:00",
+  "updatedAt": "2026-12-05T12:57:27-05:00",
   "sources": [
     {
       "id": "ghostcli",
@@ -26,7 +26,7 @@
       "name": "Google One AI (Antigravity OAuth)",
       "portability": "cliproxy-bridgable",
       "endpoint": "antigravity (~/.gemini)",
-      "method": "t3-cache (2026-12-05 12:50)",
+      "method": "t3-cache (2026-12-05 12:55)",
       "models": [
         "claude-opus-5-5",
         "claude-sonnet-5-5",
@@ -43,7 +43,7 @@
       "name": "Cursor Subscription",
       "portability": "orchestrator-only",
       "endpoint": "cursor (~/.cursor)",
-      "method": "t3-cache (2026-12-05 12:40)",
+      "method": "t3-cache (2026-12-05 12:55)",
       "models": []
     },
     {
