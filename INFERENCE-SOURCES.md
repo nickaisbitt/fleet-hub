@@ -62,3 +62,7 @@ _No models returned._
 - OpenAI / ChatGPT Direct (no active sub)
 - Anthropic Direct (no active sub — use via GhostCLI / Google One AI / Cursor / OpenCode Go)
 - Kimi Direct, Qwen Direct, Z.ai Direct, Meta Direct, Ollama
+
+## Incident Log
+
+- **2026-12-05 → 2026-12-06:** GhostCLI.cloud returned Cloudflare 502 for all non-Claude/GPT routes (z-ai/glm-5.3, z-ai/glm-5.3-flash, tencent/Hy4-preview, deepseek-ai/DeepSeek-V4.1-Flash-1017, XiaomiMiMo/MiMo-V2.6-Pro and their `[1m]` variants) — origin-side outage behind Cloudflare (Toronto POP), not local. Recovered fully by 2026-12-06 ~18:30 ET (all 16/16 models probed 200 OK). No fallback routing needed.
