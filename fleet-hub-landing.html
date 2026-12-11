@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fleet Hub - Intelligent Fleet Management Platform</title>
+  <style>
+
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121a;
+  --bg-tertiary: #1a1a2e;
+  --text-primary: #e0e0e0;
+  --text-secondary: #a0a0b0;
+  --accent: #6366f1;
+  --accent-hover: #818cf8;
+  --border: #2a2a3e;
+  --gradient-start: #6366f1;
+  --gradient-end: #a855f7;
+  --success: #10b981;
+  --warning: #f59e0b;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* Navigation */
+nav {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  background: rgba(10, 10, 15, 0.8);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  z-index: 1000;
+  padding: 1rem 0;
+  transition: all 0.3s ease;
+}
+
+nav .container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.nav-links {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+}
+
+.nav-links a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.nav-links a:hover {
+  color: var(--text-primary);
+}
+
+/* Hero Section */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6rem 2rem 4rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle at center, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+  animation: rotate 30s linear infinite;
+}
+
+@keyframes rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.hero h1 {
+  font-size: 4rem;
+  font-weight: 800;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(135deg, #ffffff, var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: fadeInUp 0.8s ease-out;
+}
+
+.hero p {
+  font-size: 1.25rem;
+  color: var(--text-secondary);
+  max-width: 600px;
+  margin: 0 auto 2rem;
+  animation: fadeInUp 0.8s ease-out 0.2s both;
+}
+
+.cta-button {
+  display: inline-block;
+  padding: 1rem 2rem;
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  animation: fadeInUp 0.8s ease-out 0.4s both;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.cta-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.3);
+}
+
+/* Features Section */
+.features {
+  padding: 6rem 0;
+  background: var(--bg-secondary);
+}
+
+.features .container {
+  text-align: center;
+}
+
+.features h2 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 3rem;
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.feature-card {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  transition: all 0.3s ease;
+  animation: fadeInUp 0.8s ease-out 0.6s both;
+}
+
+.feature-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  border-color: var(--accent);
+}
+
+.feature-icon {
+  width: 60px;
+  height: 60px;
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+  font-size: 1.5rem;
+}
+
+.feature-card h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--text-primary);
+}
+
+.feature-card p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Pricing Section */
+.pricing {
+  padding: 6rem 0;
+  background: var(--bg-primary);
+}
+
+.pricing .container {
+  text-align: center;
+}
+
+.pricing h2 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 3rem;
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.pricing-card {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2.5rem 2rem;
+  transition: all 0.3s ease;
+  animation: fadeInUp 0.8s ease-out 0.8s both;
+  position: relative;
+}
+
+.pricing-card.popular {
+  border-color: var(--accent);
+  box-shadow: 0 0 30px rgba(99, 102, 241, 0.2);
+}
+
+.popular-badge {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  color: white;
+  padding: 0.25rem 1rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.price {
+  font-size: 3rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+  color: var(--text-primary);
+}
+
+.price span {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.pricing-card ul {
+  list-style: none;
+  margin: 1.5rem 0;
+}
+
+.pricing-card li {
+  padding: 0.5rem 0;
+  color: var(--text-secondary);
+}
+
+.pricing-card li::before {
+  content: '✓';
+  color: var(--accent);
+  margin-right: 0.5rem;
+  font-weight: bold;
+}
+
+/* Testimonials */
+.testimonials {
+  padding: 6rem 0;
+  background: var(--bg-secondary);
+}
+
+.testimonials .container {
+  text-align: center;
+}
+
+.testimonials h2 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 3rem;
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.testimonial-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
+.testimonial-card {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  transition: all 0.3s ease;
+  animation: fadeInUp 0.8s ease-out 1s both;
+}
+
+.testimonial-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  border-color: var(--accent);
+}
+
+.testimonial-text {
+  font-style: italic;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+  line-height: 1.8;
+}
+
+.testimonial-author {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.author-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: white;
+}
+
+.author-info h4 {
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.author-info p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+/* Footer */
+footer {
+  padding: 4rem 0 2rem;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+}
+
+.footer-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 3rem;
+  margin-bottom: 3rem;
+}
+
+.footer-section h3 {
+  color: var(--text-primary);
+  margin-bottom: 1.5rem;
+  font-size: 1.125rem;
+}
+
+.footer-section ul {
+  list-style: none;
+}
+
+.footer-section ul li {
+  margin-bottom: 0.75rem;
+}
+
+.footer-section ul li a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.footer-section ul li a:hover {
+  color: var(--accent);
+}
+
+.footer-bottom {
+  text-align: center;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from {
+ opacity: 0;
+ transform: translateY(30px);
+  }
+  to {
+ opacity: 1;
+ transform: translateY(0);
+  }
+}
+
+  </style>
+</head>
+<body>
+  <nav>
+<div class="container">
+  <div class="logo">Fleet Hub</div>
+  <div class="nav-links">
+<a href="#features">Features</a>
+<a href="#pricing">Pricing</a>
+<a href="#testimonials">Testimonials</a>
+<a href="#contact">Contact</a>
+  </div>
+</div>
+  </nav>
+
+  <section class="hero">
+<div class="container">
+  <h1>Optimize Your Fleet Operations with Fleet Hub</h1>
+  <p>The intelligent fleet management platform that helps you track, manage, and optimize your vehicles in real-time. Reduce costs, improve efficiency, and keep your fleet running smoothly.</p>
+  <a href="#signup" class="cta-button">Start Free Trial</a>
+</div>
+  </section>
+
+  <section class="features" id="features">
+<div class="container">
+  <h2>Powerful Fleet Management Features</h2>
+  <div class="feature-grid">
+<div class="feature-card">
+  <div class="feature-icon">📍</div>
+  <h3>Real-Time Tracking</h3>
+  <p>Monitor your vehicles location and status in real-time with GPS tracking and instant alerts.</p>
+</div>
+<div class="feature-card">
+  <div class="feature-icon">📊</div>
+  <h3>Fleet Analytics</h3>
+  <p>Get comprehensive insights into fuel usage, maintenance schedules, and driver performance metrics.</p>
+</div>
+<div class="feature-card">
+  <div class="feature-icon">🔧</div>
+  <h3>Maintenance Management</h3>
+  <p>Schedule and track maintenance automatically to prevent breakdowns and extend vehicle lifespan.</p>
+</div>
+<div class="feature-card">
+  <div class="feature-icon">⛽</div>
+  <h3>Fuel Optimization</h3>
+  <p>Reduce fuel costs with intelligent route planning and real-time fuel consumption monitoring.</p>
+</div>
+<div class="feature-card">
+  <div class="feature-icon">👥</div>
+  <h3>Driver Management</h3>
+  <p>Track driver performance, safety scores, and compliance with automated reporting tools.</p>
+</div>
+<div class="feature-card">
+  <div class="feature-icon">📱</div>
+  <h3>Mobile Access</h3>
+  <p>Access your fleet data anywhere with our mobile app for iOS and Android devices.</p>
+</div>
+  </div>
+</div>
+  </section>
+
+  <section class="pricing" id="pricing">
+<div class="container">
+  <h2>Simple, Transparent Pricing</h2>
+  <div class="pricing-grid">
+<div class="pricing-card">
+  <div class="popular-badge">STARTER</div>
+  <h3>Starter</h3>
+  <div class="price">$49<span>/month</span></div>
+  <ul>
+<li>Up to 10 vehicles</li>
+<li>Real-time GPS tracking</li>
+<li>Basic analytics</li>
+<li>Email support</li>
+  </ul>
+</div>
+<div class="pricing-card popular">
+  <div class="popular-badge">PRO</div>
+  <h3>Professional</h3>
+  <div class="price">$149<span>/month</span></div>
+  <ul>
+<li>Up to 50 vehicles</li>
+<li>Advanced analytics</li>
+<li>Maintenance scheduling</li>
+<li>Driver management</li>
+<li>Priority support</li>
+  </ul>
+</div>
+<div class="pricing-card">
+  <div class="popular-badge">ENTERPRISE</div>
+  <h3>Enterprise</h3>
+  <div class="price">$399<span>/month</span></div>
+  <ul>
+<li>Unlimited vehicles</li>
+<li>Custom integrations</li>
+<li>Dedicated account manager</li>
+<li>SLA guarantee</li>
+<li>Custom training</li>
+  </ul>
+</div>
+  </div>
+</div>
+  </section>
+
+  <section class="testimonials" id="testimonials">
+<div class="container">
+  <h2>What Our Customers Say</h2>
+  <div class="testimonial-grid">
+<div class="testimonial-card">
+  <div class="testimonial-text">"Fleet Hub has transformed how we manage our delivery fleet. We've reduced fuel costs by 25% and improved delivery times significantly."</div>
+  <div class="testimonial-author">
+<div class="author-avatar">MJ</div>
+<div class="author-info">
+  <h4>Michael Johnson</h4>
+  <p>Fleet Director, QuickDelivery</p>
+</div>
+  </div>
+</div>
+<div class="testimonial-card">
+  <div class="testimonial-text">"The real-time tracking and analytics have given us complete visibility into our operations. Game-changer for our logistics business!"</div>
+  <div class="testimonial-author">
+<div class="author-avatar">LC</div>
+<div class="author-info">
+  <h4>Lisa Chen</h4>
+  <p>Operations Manager, TransLogix</p>
+</div>
+  </div>
+</div>
+<div class="testimonial-card">
+  <div class="testimonial-text">"Maintenance scheduling alone has saved us thousands in unexpected repairs. The platform pays for itself many times over."</div>
+  <div class="testimonial-author">
+<div class="author-avatar">RP</div>
+<div class="author-info">
+  <h4>Robert Parker</h4>
+  <p>CEO, FleetPro Services</p>
+</div>
+  </div>
+</div>
+  </div>
+</div>
+  </section>
+
+  <footer id="contact">
+<div class="container">
+  <div class="footer-content">
+<div class="footer-section">
+  <h3>Product</h3>
+  <ul>
+<li><a href="#">Features</a></li>
+<li><a href="#">Pricing</a></li>
+<li><a href="#">Integrations</a></li>
+<li><a href="#">Changelog</a></li>
+  </ul>
+</div>
+<div class="footer-section">
+  <h3>Company</h3>
+  <ul>
+<li><a href="#">About Us</a></li>
+<li><a href="#">Careers</a></li>
+<li><a href="#">Blog</a></li>
+<li><a href="#">Press</a></li>
+  </ul>
+</div>
+<div class="footer-section">
+  <h3>Resources</h3>
+  <ul>
+<li><a href="#">Documentation</a></li>
+<li><a href="#">API Reference</a></li>
+<li><a href="#">Community</a></li>
+<li><a href="#">Support</a></li>
+  </ul>
+</div>
+<div class="footer-section">
+  <h3>Legal</h3>
+  <ul>
+<li><a href="#">Privacy Policy</a></li>
+<li><a href="#">Terms of Service</a></li>
+<li><a href="#">Cookie Policy</a></li>
+<li><a href="#">Security</a></li>
+  </ul>
+</div>
+  </div>
+  <div class="footer-bottom">
+<p>&copy; 2024 Fleet Hub. All rights reserved.</p>
+  </div>
+</div>
+  </footer>
+</body>
+</html>
