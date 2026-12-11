@@ -9,7 +9,7 @@ HUB_DIR="$(dirname "$SCRIPT_DIR")"
 
 NODES=(
   "m5:macbook-air-m5:nickaisbitt"
-  "m2:m2macs-macbook-air:nickaisbitt"
+  "m2:m2macs-macbook-air:m2mac"
 )
 
 PASS=0
@@ -62,12 +62,17 @@ for entry in "${NODES[@]}"; do
     if tailscale status 2>/dev/null | grep -q "active"; then check "Tailscale connected" "ok"; else check "Tailscale connected" "warn"; fi
   else
     # Remote checks via SSH
-    if ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=no -o BatchMode=yes "$USER@$HOST" 'echo ok' 2>/dev/null; then
+    if ssh -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new -o BatchMode=yes "$USER@$HOST" 'echo ok' 2>/dev/null; then
       check "SSH reachable" "ok"
 
       if ssh "$USER@$HOST" '[[ -f ~/.claude/settings.json ]]' 2>/dev/null; then check "Claude settings.json exists" "ok"; else check "Claude settings.json exists" "fail"; fi
       if ssh "$USER@$HOST" '[[ -f ~/.t3/userdata/client-settings.json ]]' 2>/dev/null; then check "T3 client-settings.json exists" "ok"; else check "T3 client-settings.json exists" "fail"; fi
       if ssh "$USER@$HOST" '[[ -d ~/.claude/proxy ]]' 2>/dev/null; then check "Proxy directory exists" "ok"; else check "Proxy directory exists" "fail"; fi
+      if ssh "$USER@$HOST" '[[ -f ~/.claude/proxy/server.mjs ]]' 2>/dev/null; then check "server.mjs proxy present" "ok"; else check "server.mjs proxy present" "fail"; fi
+      if ssh "$USER@$HOST" '[[ -f ~/.claude/proxy/desktop-proxy.mjs ]]' 2>/dev/null; then check "desktop-proxy.mjs present" "ok"; else check "desktop-proxy.mjs present" "fail"; fi
+      if ssh "$USER@$HOST" '[[ -f ~/.claude/proxy/auto-router.mjs ]]' 2>/dev/null; then check "auto-router.mjs present" "ok"; else check "auto-router.mjs present" "fail"; fi
+      REMOTE_CMDS=$(ssh "$USER@$HOST" 'ls ~/.claude/commands/*.md 2>/dev/null | wc -l' 2>/dev/null | tr -d ' ')
+      if [[ "${REMOTE_CMDS:-0}" -gt 0 ]]; then check "Custom commands ($REMOTE_CMDS)" "ok"; else check "Custom commands (${REMOTE_CMDS:-0})" "warn"; fi
       REMOTE_SKILLS=$(ssh "$USER@$HOST" 'ls ~/.claude/skills/ 2>/dev/null | wc -l' 2>/dev/null | tr -d ' ')
       if [[ "${REMOTE_SKILLS:-0}" -gt 10 ]]; then check "Skills installed ($REMOTE_SKILLS)" "ok"; else check "Skills installed (${REMOTE_SKILLS:-0})" "warn"; fi
       REMOTE_RULES=$(ssh "$USER@$HOST" 'ls ~/.claude/rules/*.md 2>/dev/null | wc -l' 2>/dev/null | tr -d ' ')
@@ -79,6 +84,10 @@ for entry in "${NODES[@]}"; do
       check "T3 client-settings.json exists" "fail"
       check "Proxy directory exists" "fail"
       check "Skills installed" "fail"
+      check "server.mjs proxy present" "fail"
+      check "desktop-proxy.mjs present" "fail"
+      check "auto-router.mjs present" "fail"
+      check "Custom commands" "fail"
     fi
   fi
 

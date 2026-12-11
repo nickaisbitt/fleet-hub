@@ -1,0 +1,251 @@
+{
+  "startedAt": "2026-12-10T09:03:21.671215-05:00",
+  "results": [
+    {
+      "harness": "claudeAgent",
+      "model": "XiaomiMiMo/MiMo-V2.6-Pro",
+      "ok": true,
+      "detail": "claudeAgent-MIMO-OK"
+    },
+    {
+      "harness": "claudeAgent",
+      "model": "claude-fable-5.2",
+      "ok": true,
+      "detail": "claudeAgent-FABLE52-OK"
+    },
+    {
+      "harness": "claudeAgent",
+      "model": "claude-opus-5-5",
+      "ok": true,
+      "detail": "claudeAgent-OPUS55-OK"
+    },
+    {
+      "harness": "claudeAgent",
+      "model": "claude-sonnet-5",
+      "ok": true,
+      "detail": "claudeAgent-SONNET5-OK"
+    },
+    {
+      "harness": "claudeAgent",
+      "model": "claude-sonnet-5-5",
+      "ok": true,
+      "detail": "claudeAgent-SONNET55-OK"
+    },
+    {
+      "harness": "claudeAgent",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "ok": true,
+      "detail": "claudeAgent-DEEPSEEK-OK"
+    },
+    {
+      "harness": "claudeAgent",
+      "model": "gpt-6-astra",
+      "ok": true,
+      "detail": "claudeAgent-ASTRA-OK"
+    },
+    {
+      "harness": "claudeAgent",
+      "model": "tencent/Hy4-preview",
+      "ok": true,
+      "detail": "claudeAgent-HY4-OK"
+    },
+    {
+      "harness": "claudeAgent",
+      "model": "z-ai/glm-5.3",
+      "ok": true,
+      "detail": "claudeAgent-GLM53-OK"
+    },
+    {
+      "harness": "claudeAgent",
+      "model": "z-ai/glm-5.3-flash",
+      "ok": true,
+      "detail": "claudeAgent-GLM53F-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "XiaomiMiMo/MiMo-V2.6-Pro",
+      "ok": true,
+      "detail": "codex-MIMO-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "claude-fable-5.2",
+      "ok": true,
+      "detail": "codex-FABLE52-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "claude-opus-5-5",
+      "ok": true,
+      "detail": "codex-OPUS55-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "claude-sonnet-5",
+      "ok": true,
+      "detail": "codex-SONNET5-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "claude-sonnet-5-5",
+      "ok": true,
+      "detail": "codex-SONNET55-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "ok": true,
+      "detail": "codex-DEEPSEEK-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "gpt-6-astra",
+      "ok": true,
+      "detail": "codex-ASTRA-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "tencent/Hy4-preview",
+      "ok": true,
+      "detail": "codex-HY4-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "z-ai/glm-5.3",
+      "ok": true,
+      "detail": "codex-GLM53-OK"
+    },
+    {
+      "harness": "codex",
+      "model": "z-ai/glm-5.3-flash",
+      "ok": true,
+      "detail": "codex-GLM53F-OK"
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/google/gemma-4-26b-a4b-it:free",
+      "ok": false,
+      "detail": "status=failed waitTimedOut=false summary=\"openrouter API error (429): {\\\"message\\\":\\\"Provider returned error\\\",\\\"code\\\":429,\\\"metadata\\\":{\\\"raw\\\":\\\"google/gemma-4-26b-a4b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\\\",\\\"provider_name\\\":\\\"Google AI Studio\\\",\\\"is_byok\\\":false,\\\"provider_error_code\\\":\\\"429\\\",\\\"limit_source\\\":\\\"upstream_provider_shared_pool\\\",\\\"remedy_hint\\\":\\\"Retry shortly, add your own provider key to use your own limits (https://openrouter.ai/workspaces/default/byok), or route to another provider with provider routing: https://openrouter.ai/docs/features/provider-routing.\\\"}}\""
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/google/gemma-4-31b-it:free",
+      "ok": false,
+      "detail": "status=failed waitTimedOut=false summary=\"openrouter API error (429): {\\\"message\\\":\\\"Provider returned error\\\",\\\"code\\\":429,\\\"metadata\\\":{\\\"raw\\\":\\\"google/gemma-4-31b-it:free is temporarily rate-limited upstream. Please retry shortly, or add your own provider key to use your own limits: https://openrouter.ai/workspaces/default/byok\\\",\\\"provider_name\\\":\\\"Google AI Studio\\\",\\\"is_byok\\\":false,\\\"provider_error_code\\\":\\\"429\\\",\\\"limit_source\\\":\\\"upstream_provider_shared_pool\\\",\\\"remedy_hint\\\":\\\"Retry shortly, add your own provider key to use your own limits (https://openrouter.ai/workspaces/default/byok), or route to another provider with provider routing: https://openrouter.ai/docs/features/provider-routing.\\\"}}\""
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/liquid/lfm-3-1.7b:free",
+      "ok": true,
+      "detail": "pi-LFM-OK"
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/meta/muse-ember-1.1:free",
+      "ok": true,
+      "detail": "pi-MUSEEMBER-OK"
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "ok": true,
+      "detail": "pi-NEMONANO-OK"
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "ok": true,
+      "detail": "pi-NEMOULTRA-OK"
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/nvidia/nemotron-3.5-lightning:free",
+      "ok": true,
+      "detail": "pi-NEMOLIGHT-OK"
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+      "ok": true,
+      "detail": "pi-NEMOSUPER-OK"
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/recursive/flint-v1.1:free",
+      "ok": true,
+      "detail": "pi-FLINT11-OK"
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/scaledown/toolcall:free",
+      "ok": false,
+      "detail": "Delegated task node:delegated-task:command%3Amcp%3A0dfeb14e-b2b6-432b-a54a-ea4ea346713e%3Adelegate-task%3Af9db7afd-0249-4d64-bd75-18f4f4ada1a2 [failed]: openrouter API error (502): {\"message\":\"Provider returned error\",\"code\":502,\"metadata\":{\"raw\":\"error code: 502\\n\",\"provider_name\":\"ScaleDown\",\"is_byok\":false}} (initial wait: status=running waitTimedOut=true summary=null)"
+    },
+    {
+      "harness": "pi",
+      "model": "openrouter/~recursive/flint-latest:free",
+      "ok": true,
+      "detail": "pi-FLINTLATEST-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "XiaomiMiMo/MiMo-V2.6-Pro",
+      "ok": true,
+      "detail": "acpRegistry_dirac-MIMO-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "claude-fable-5.2",
+      "ok": true,
+      "detail": "acpRegistry_dirac-FABLE52-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "claude-opus-5-5",
+      "ok": true,
+      "detail": "acpRegistry_dirac-OPUS55-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "claude-sonnet-5",
+      "ok": true,
+      "detail": "acpRegistry_dirac-SONNET5-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "claude-sonnet-5-5",
+      "ok": true,
+      "detail": "acpRegistry_dirac-SONNET55-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "ok": true,
+      "detail": "acpRegistry_dirac-DEEPSEEK-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "gpt-6-astra",
+      "ok": true,
+      "detail": "acpRegistry_dirac-ASTRA-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "tencent/Hy4-preview",
+      "ok": true,
+      "detail": "acpRegistry_dirac-HY4-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "z-ai/glm-5.3",
+      "ok": true,
+      "detail": "acpRegistry_dirac-GLM53-OK"
+    },
+    {
+      "harness": "acpRegistry_dirac",
+      "model": "z-ai/glm-5.3-flash",
+      "ok": true,
+      "detail": "acpRegistry_dirac-GLM53F-OK"
+    }
+  ]
+}

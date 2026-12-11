@@ -27,7 +27,7 @@ mkdir -p "$CONF_DIR" "$BIN_DIR"
 cat > "$CONF_DIR/configuration.toml" <<'EOF'
 [config]
 model = "openai/claude-sonnet-5"
-fallback_models = ["openai/claude-opus-5-5", "openai/claude-fable-5.1"]
+fallback_models = ["openai/claude-opus-5-5", "openai/claude-fable-5.2"]
 custom_model_max_tokens = 200000
 git_provider = "github"
 publish_output = true
@@ -65,7 +65,7 @@ export GITHUB__USER_TOKEN="${GITHUB_TOKEN:-$(gh auth token)}"
 export OPENAI__KEY="${GHOSTCLI_API_KEY:?Set GHOSTCLI_API_KEY or configure ~/.config/cliproxy/config.yaml}"
 export OPENAI__API_BASE="${GHOSTCLI_API_BASE:-http://127.0.0.1:8317/v1}"
 export CONFIG__MODEL="${PR_AGENT_MODEL:-openai/claude-sonnet-5}"
-export CONFIG__FALLBACK_MODELS='["openai/claude-opus-5-5","openai/claude-fable-5.1"]'
+export CONFIG__FALLBACK_MODELS='["openai/claude-opus-5-5","openai/claude-fable-5.2"]'
 export CONFIG__CUSTOM_MODEL_MAX_TOKENS="200000"
 
 exec "$HOME/pr-agent-venv/bin/python" -m pr_agent.cli \

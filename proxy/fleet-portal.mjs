@@ -38,7 +38,10 @@ const PORTAL_HTML = fs.readFileSync(path.join(__dirname, 'fleet-portal.html'), '
 
 // Port defaults to 80 for convenient http://agent access via pf redirect.
 // Override with FLEET_PORTAL_PORT env var for development or alternate setups.
-const PORT = parseInt(process.env.FLEET_PORTAL_PORT || '80', 10);
+const PORT = Number(process.env.FLEET_PORTAL_PORT || '80');
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  throw new Error('FLEET_PORTAL_PORT must be an integer between 1 and 65535');
+}
 
 // Security headers applied to every response. CSP is also in the HTML <meta>
 // as a fallback, but HTTP headers take precedence and are enforced before
@@ -61,6 +64,12 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { 'content-type': 'text/plain', ...SECURITY_HEADERS, allow: 'GET, HEAD' });
+    res.end('Method Not Allowed');
+    return;
+  }
+
   // Serve the portal shell at root
   if (url.pathname === '/' || url.pathname === '/index.html') {
     res.writeHead(200, {
@@ -68,7 +77,7 @@ const server = http.createServer((req, res) => {
       'cache-control': 'no-store',
       ...SECURITY_HEADERS,
     });
-    res.end(PORTAL_HTML);
+    res.end(req.method === 'HEAD' ? undefined : PORTAL_HTML);
     process.stdout.write(`${new Date().toISOString()} 200 ${req.method} / ${Date.now() - started}ms\n`);
     return;
   }
@@ -76,7 +85,7 @@ const server = http.createServer((req, res) => {
   // Health endpoint for the portal itself
   if (url.pathname === '/healthz') {
     res.writeHead(200, { 'content-type': 'application/json', ...SECURITY_HEADERS });
-    res.end(JSON.stringify({ ok: true, service: 'fleet-portal' }));
+    res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, service: 'fleet-portal' }));
     return; // no log for healthz — would spam every 15s from browser + external monitors
   }
 
@@ -86,6 +95,10 @@ const server = http.createServer((req, res) => {
   process.stdout.write(`${new Date().toISOString()} 404 ${req.method} ${url.pathname} ${Date.now() - started}ms\n`);
 });
 
+server.on('error', (err) => {
+  process.stderr.write(`Fleet Portal failed: ${err.message}\n`);
+  process.exitCode = 1;
+});
 server.listen(PORT, '127.0.0.1', () => {
   process.stdout.write(`Fleet Portal listening on http://127.0.0.1:${PORT}\n`);
 });

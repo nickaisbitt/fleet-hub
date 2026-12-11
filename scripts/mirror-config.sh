@@ -70,9 +70,10 @@ OVERRIDE="$CONFIG_DIR/nodes/${NAME}.override.json"
 if [[ -f "$OVERRIDE" ]]; then
   python3 -c "
 import json, sys
-with open('$CONFIG_DIR/base.settings.json') as f:
+base_path, override_path, out_path = sys.argv[1:4]
+with open(base_path) as f:
     base = json.load(f)
-with open('$OVERRIDE') as f:
+with open(override_path) as f:
     override = json.load(f)
 
 def deep_merge(base, override):
@@ -80,16 +81,20 @@ def deep_merge(base, override):
         if key in base and isinstance(base[key], dict) and isinstance(value, dict):
             deep_merge(base[key], value)
         elif key in base and isinstance(base[key], list) and isinstance(value, list):
-            base[key] = list(dict.fromkeys(base[key] + value))  # dedupe lists
+            merged_list = []
+            for _item in base[key] + value:
+                if _item not in merged_list:
+                    merged_list.append(_item)
+            base[key] = merged_list
         else:
             base[key] = value
     return base
 
 merged = deep_merge(base, override)
-with open('$MERGED_SETTINGS', 'w') as f:
+with open(out_path, 'w') as f:
     json.dump(merged, f, indent=2)
 print('Merged settings with', len(override), 'override keys')
-"
+" "$CONFIG_DIR/base.settings.json" "$OVERRIDE" "$MERGED_SETTINGS"
 else
   cp "$CONFIG_DIR/base.settings.json" "$MERGED_SETTINGS"
   echo "No node override found at $OVERRIDE, using base settings"
@@ -100,6 +105,7 @@ cp "$CONFIG_DIR/base.client-settings.json" "$MERGED_CLIENT"
 
 # Push files
 echo "==> Pushing Claude Code settings..."
+ssh -o ConnectTimeout=5 -o BatchMode=yes "$USER@$TARGET" 'if [ -f ~/.claude/settings.json ]; then cp ~/.claude/settings.json ~/.claude/settings.json.pre-mirror.bak; fi' 2>/dev/null || true
 rsync -avz --progress "$MERGED_SETTINGS" "$USER@$TARGET:~/.claude/settings.json"
 
 echo "==> Pushing T3 client settings..."
@@ -122,7 +128,7 @@ fi
 # Sync custom commands
 if [[ -d "$HUB_DIR/commands" ]] && ls "$HUB_DIR/commands/"* 1>/dev/null 2>&1; then
  echo "==> Syncing custom commands..."
- ssh "$USER@$TARGET" 'mkdir -p ~/.claude/commands'
+ ssh -o ConnectTimeout=5 -o BatchMode=yes "$USER@$TARGET" 'mkdir -p ~/.claude/commands'
  rsync -avz --progress "$HUB_DIR/commands/" "$USER@$TARGET:~/.claude/commands/"
 fi
 
@@ -140,8 +146,12 @@ rsync -aLz --progress "$HUB_DIR/skills/" "$USER@$TARGET:~/.claude/skills/"
 echo "==> Deploying fleet proxy LaunchAgent..."
 PLIST_SRC="$CONFIG_DIR/com.nickaisbitt.fleet-hub-proxy.plist"
 if [[ -f "$PLIST_SRC" ]]; then
-  rsync -avz --progress "$PLIST_SRC" "$USER@$TARGET:~/Library/LaunchAgents/com.nickaisbitt.fleet-hub-proxy.plist"
-  ssh "$USER@$TARGET" 'launchctl unload ~/Library/LaunchAgents/com.nickaisbitt.fleet-hub-proxy.plist 2>/dev/null; launchctl load ~/Library/LaunchAgents/com.nickaisbitt.fleet-hub-proxy.plist'
+  TMP_PLIST="$(mktemp)"
+  trap 'rm -f "$MERGED_SETTINGS" "$MERGED_CLIENT" "$TMP_PLIST"' EXIT
+  sed -e "s/__REMOTE_USER__/$USER/g" -e "s|/Users/nickaisbitt|/Users/$USER|g" "$PLIST_SRC" > "$TMP_PLIST"
+  ssh -o ConnectTimeout=5 -o BatchMode=yes "$USER@$TARGET" 'mkdir -p ~/Library/LaunchAgents'
+  rsync -avz --progress "$TMP_PLIST" "$USER@$TARGET:~/Library/LaunchAgents/com.nickaisbitt.fleet-hub-proxy.plist"
+  ssh -o ConnectTimeout=5 -o BatchMode=yes "$USER@$TARGET" 'launchctl bootout gui/$(id -u)/com.nickaisbitt.fleet-hub-proxy 2>/dev/null; launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.nickaisbitt.fleet-hub-proxy.plist 2>/dev/null || launchctl load ~/Library/LaunchAgents/com.nickaisbitt.fleet-hub-proxy.plist' 
   echo "    LaunchAgent installed and loaded on $NAME"
 else
   echo "    ⚠️  No LaunchAgent plist found at $PLIST_SRC"

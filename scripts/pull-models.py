@@ -34,6 +34,31 @@ DASHBOARD_HTML_PATH = HUB_DIR / "fleet-models-dashboard.html"
 T3_CACHE_DIR = Path.home() / ".t3" / "caches"
 
 
+def _atomic_write_text(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + f".tmp.{os.getpid()}")
+    try:
+        with tmp.open("w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        if path.exists():
+            try:
+                os.chmod(tmp, path.stat().st_mode & 0o777)
+            except OSError:
+                pass
+        os.replace(tmp, path)
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
+def _md_cell(value: object) -> str:
+    text = str(value).replace("\\", "\\\\").replace("|", "\\|")
+    return text.replace("\n", " ").replace("\r", " ")
+
+
 def _now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).astimezone().isoformat(timespec="seconds")
 
@@ -50,8 +75,16 @@ def _read_t3_cache(name: str) -> tuple[list[str], str]:
     path = T3_CACHE_DIR / f"{name}.json"
     if not path.exists():
         return [], "missing"
-    data = json.loads(path.read_text())
-    ml = data.get("models") or (data.get("data") or {}).get("models") or []
+    try:
+        data = json.loads(path.read_text())
+    except Exception:
+        return [], f"t3-cache-corrupt ({_file_age_str(path)})"
+    if not isinstance(data, dict):
+        return [], f"t3-cache-corrupt ({_file_age_str(path)})"
+    nested = data.get("data")
+    ml = data.get("models") or (nested.get("models") if isinstance(nested, dict) else None) or []
+    if not isinstance(ml, list):
+        return [], f"t3-cache-corrupt ({_file_age_str(path)})"
     models: list[str] = []
     for m in ml:
         if isinstance(m, dict):
@@ -64,28 +97,28 @@ def _read_t3_cache(name: str) -> tuple[list[str], str]:
 
 
 def _get_ghostcli_key() -> str | None:
-    if os.environ.get("GHOSTCLI_API_KEY"):
-        return os.environ["GHOSTCLI_API_KEY"]
-    # Try ~/.config/cliproxy/config.yaml without requiring PyYAML
+    env_key = os.environ.get("GHOSTCLI_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    # Prefer the structured credentials file used by the rest of the fleet.
+    cred_path = Path.home() / ".ghostcli" / "credentials.json"
+    if cred_path.exists():
+        try:
+            key = json.loads(cred_path.read_text()).get("ghostcli", {}).get("key")
+            if isinstance(key, str) and key.startswith("gcli_"):
+                return key
+        except Exception:
+            pass
+    # Fall back to the local cliproxy config, scoped to the ghostcli entry.
     cfg = Path.home() / ".config" / "cliproxy" / "config.yaml"
     if cfg.exists():
         txt = cfg.read_text(errors="ignore")
-        # Grab api-key inside openai-compatibility block for ghostcli
         idx = txt.find("ghostcli.cloud")
         if idx != -1:
             chunk = txt[idx : idx + 800]
-            m = re.search(r"api-key:\s*[\"']?([^\s\"']+)[\"']?", chunk)
+            m = re.search(r"api-key:\s*[\"']?(gcli_[^\s\"']+)[\"']?", chunk)
             if m:
                 return m.group(1)
-    # Try ~/.zshrc export
-    zshrc = Path.home() / ".zshrc"
-    if zshrc.exists():
-        m = re.search(
-            r"export\s+GHOSTCLI_API_KEY=[\"']?([^\s\"'#]+)[\"']?",
-            zshrc.read_text(errors="ignore"),
-        )
-        if m:
-            return m.group(1)
     return None
 
 
@@ -273,18 +306,18 @@ def render_markdown(snapshot: dict) -> str:
     ]
     for i, src in enumerate(snapshot["sources"], 1):
         lines.append(
-            f"| {i} | **{src['name']}** | `{src['portability']}` | `{src['method']}` | {len(src['models'])} |"
+            f"| {i} | **{_md_cell(src['name'])}** | `{_md_cell(src['portability'])}` | `{_md_cell(src['method'])}` | {len(src['models'])} |"
         )
 
     lines.extend(["", "---", ""])
 
     for i, src in enumerate(snapshot["sources"], 1):
-        lines.append(f"### {i}. {src['name']} *({len(src['models'])} models — `{src['method']}`)*")
-        lines.append(f"- **Endpoint / Auth:** `{src['endpoint']}`")
-        lines.append(f"- **Portability:** `{src['portability']}`")
+        lines.append(f"### {i}. {_md_cell(src['name'])} *({len(src['models'])} models — `{_md_cell(src['method'])}`)*")
+        lines.append(f"- **Endpoint / Auth:** `{_md_cell(src['endpoint'])}`")
+        lines.append(f"- **Portability:** `{_md_cell(src['portability'])}`")
         lines.append("")
         if src["models"]:
-            lines.append(", ".join(f"`{m}`" for m in src["models"]))
+            lines.append(", ".join(f"`{str(m).replace(chr(96), '').replace(chr(10), ' ').replace(chr(13), ' ')}`" for m in src["models"]))
         else:
             lines.append("_No models returned._")
         lines.extend(["", "---", ""])
@@ -306,8 +339,12 @@ def main() -> int:
     if SNAPSHOT_PATH.exists():
         try:
             prev = json.loads(SNAPSHOT_PATH.read_text())
-            for s in prev.get("sources", []):
-                prev_map[s["id"]] = set(s.get("models", []))
+            for s in prev.get("sources", []) if isinstance(prev.get("sources"), list) else []:
+                if not isinstance(s, dict) or not isinstance(s.get("id"), str):
+                    continue
+                prev_models = s.get("models", [])
+                if isinstance(prev_models, list):
+                    prev_map[s["id"]] = {str(m) for m in prev_models if isinstance(m, str)}
         except Exception:
             pass
 
@@ -319,8 +356,34 @@ def main() -> int:
         ("opencode", fetch_opencode, "cliproxy-bridgable"),
     ]
 
+    def _run_fetcher(item):
+        _fid, fn, portability = item
+        try:
+            result = fn()
+        except Exception as exc:  # isolate one corrupt source from the whole pull
+            return {
+                "id": _fid,
+                "name": _fid,
+                "portability": portability,
+                "endpoint": "",
+                "method": f"error ({exc})",
+                "models": [],
+            }
+        return {**result, "portability": portability}
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
-        results = list(ex.map(lambda item: {**item[1](), "portability": item[2]}, fetchers))
+        results = list(ex.map(_run_fetcher, fetchers))
+
+    had_error = False
+    for idx, src in enumerate(results):
+        method = str(src.get("method", ""))
+        models = src.get("models") or []
+        if method.startswith("error") or method.startswith("t3-cache-corrupt"):
+            had_error = True
+            previous = prev_map.get(src["id"])
+            if previous:
+                src = {**src, "models": sorted(previous), "method": method + " (previous models preserved)"}
+                results[idx] = src
 
     snapshot = {
         "version": 1,
@@ -328,8 +391,8 @@ def main() -> int:
         "sources": results,
     }
 
-    SNAPSHOT_PATH.write_text(json.dumps(snapshot, indent=2) + "\n")
-    MARKDOWN_PATH.write_text(render_markdown(snapshot))
+    _atomic_write_text(SNAPSHOT_PATH, json.dumps(snapshot, indent=2) + "\n")
+    _atomic_write_text(MARKDOWN_PATH, render_markdown(snapshot))
     if DASHBOARD_HTML_PATH.exists():
         html_txt = DASHBOARD_HTML_PATH.read_text()
         meta = {
@@ -354,16 +417,20 @@ def main() -> int:
         }
         new_block = (
             '<script id="fleet-snapshot" type="application/json">\n'
-            + json.dumps(enriched, indent=2)
+            + json.dumps(enriched, indent=2).replace("</", "<" + chr(92) + "/")
             + "\n  </script>"
         )
-        html_txt = re.sub(
+        html_txt, replacements = re.subn(
             r'<script id="fleet-snapshot" type="application/json">.*?</script>',
             lambda _: new_block,
             html_txt,
             flags=re.S,
         )
-        DASHBOARD_HTML_PATH.write_text(html_txt)
+        if replacements != 1:
+            print(f"WARNING: dashboard snapshot block replacements={replacements}; leaving dashboard unchanged")
+            had_error = True
+        else:
+            _atomic_write_text(DASHBOARD_HTML_PATH, html_txt)
 
     total = sum(len(s["models"]) for s in results)
     print(f"Pulled {total} total model entries across {len(results)} active sources ({snapshot['updatedAt']}):\n")
@@ -388,7 +455,7 @@ def main() -> int:
         print(f"  - {s['name']:34s} {len(cur):3d} models [{s['method']}]{diff_str}")
 
     print(f"\nSaved:\n  - {SNAPSHOT_PATH}\n  - {MARKDOWN_PATH}")
-    return 0
+    return 1 if had_error else 0
 
 
 if __name__ == "__main__":

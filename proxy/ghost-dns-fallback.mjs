@@ -2,6 +2,18 @@ import dns from 'node:dns';
 import { syncBuiltinESMExports } from 'node:module';
 import { isIP } from 'node:net';
 
+function isPublicAddress(address) {
+  if (isIP(address) === 4) {
+    const [a, b] = address.split('.').map(Number);
+    return !(a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127) || a >= 224);
+  }
+  if (isIP(address) === 6) {
+    const lower = address.toLowerCase();
+    return !(lower === '::1' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe8') || lower.startsWith('fe9') || lower.startsWith('fea') || lower.startsWith('feb') || lower.startsWith('ff'));
+  }
+  return false;
+}
+
 export function createGhostLookup({
   primary = dns.lookup.bind(dns), resolveRecords, now = Date.now,
 } = {}) {
@@ -11,7 +23,7 @@ export function createGhostLookup({
     ? resolver.resolve6(host, { ttl: true }) : resolver.resolve4(host, { ttl: true }));
   const cache = new Map();
   const pending = new Map();
-  const missingCodes = new Set(['ENOTFOUND', 'ENODATA', 'EAI_NODATA', 'EAI_NONAME', 'EAI_AGAIN']);
+  const missingCodes = new Set(['ENOTFOUND', 'ENODATA', 'EAI_NODATA', 'EAI_NONAME', 'EAI_AGAIN', 'EAI_FAIL']);
 
   async function publicAnswers(family) {
     const saved = cache.get(family);
@@ -25,9 +37,9 @@ export function createGhostLookup({
       const valid = results.flatMap(result => result.status === 'fulfilled'
         && Array.isArray(result.value.records) ? result.value.records.flatMap(record => {
           const address = typeof record === 'string' ? record : record?.address;
-          if (typeof address !== 'string' || isIP(address) !== result.value.family) return [];
+          if (typeof address !== 'string' || isIP(address) !== result.value.family || !isPublicAddress(address)) return [];
           const ttl = typeof record?.ttl === 'number' && Number.isFinite(record.ttl) && record.ttl >= 0 ? record.ttl : 0;
-          return [{ address, family: result.value.family, ttl }];
+          return [{ address, family: result.value.family, ttl: ttl > 0 ? ttl : 30 }];
         }) : []);
       if (!valid.length) throw new Error('No valid public DNS answer');
       const entries = valid.map(({ address, family: version }) => ({ address, family: version }));
@@ -53,7 +65,7 @@ export function createGhostLookup({
       const originalError = error ?? Object.assign(new Error('System DNS returned no address'), { code: 'ENODATA' });
       const requestedFamily = typeof opts === 'number' ? opts : opts?.family ?? 0;
       publicAnswers(requestedFamily).then(entries => {
-        const ordered = opts?.order === 'ipv6first'
+        const ordered = opts?.verbatim === false
           ? [...entries].sort((a, b) => b.family - a.family) : entries;
         if (all) cb(null, ordered);
         else cb(null, ordered[0].address, ordered[0].family);
@@ -63,7 +75,10 @@ export function createGhostLookup({
   };
 }
 
+let fallbackInstalled = false;
 export function installGhostDnsFallback(options = {}) {
+  if (fallbackInstalled) return () => {};
+  fallbackInstalled = true;
   const original = dns.lookup;
   const lookup = createGhostLookup({ ...options, primary: options.primary ?? original.bind(dns) });
   dns.lookup = lookup;
@@ -71,6 +86,7 @@ export function installGhostDnsFallback(options = {}) {
   return () => {
     if (dns.lookup === lookup) {
       dns.lookup = original;
+      fallbackInstalled = false;
       syncBuiltinESMExports();
     }
   };

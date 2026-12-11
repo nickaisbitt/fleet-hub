@@ -31,6 +31,14 @@ fi
 
 echo "==> SSH connection verified"
 
+# Preflight: mirror-config.sh only knows its hardcoded NODES table. Refuse
+# early (before pushing any files) for a genuinely new node.
+if ! grep -qE "^[[:space:]]*\"${NODE_NAME}:" "$SCRIPT_DIR/mirror-config.sh" 2>/dev/null; then
+  echo "ERROR: Node '$NODE_NAME' is not registered in scripts/mirror-config.sh NODES."
+  echo "  Add \"$NODE_NAME:$HOST:$USER\" to that table first, then re-run enrollment."
+  exit 1
+fi
+
 # Create remote directories
 echo "==> Creating remote directory structure..."
 ssh "$USER@$HOST" 'mkdir -p ~/.claude/proxy ~/.claude/skills ~/.t3/userdata'

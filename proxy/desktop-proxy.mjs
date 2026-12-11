@@ -18,7 +18,7 @@ function aliasForOriginal(original) {
   if (typeof original !== 'string') return null;
   const suffix = original.endsWith('[1m]') ? '[1m]' : '';
   const base = suffix ? original.slice(0, -suffix.length) : original;
-  const alias = ALIASES[base];
+  const alias = Object.prototype.hasOwnProperty.call(ALIASES, base) ? ALIASES[base] : undefined;
   return alias ? { id: `${alias.id}${suffix}`, display_name: `${alias.display_name}${suffix ? ' [1M]' : ''}` } : null;
 }
 
@@ -33,7 +33,7 @@ function originalForAlias(alias) {
 }
 const HOP_HEADERS = new Set([
   'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
-  'te', 'trailer', 'transfer-encoding', 'upgrade', 'host', 'content-length',
+  'te', 'trailer', 'transfer-encoding', 'upgrade', 'host', 'content-length', 'proxy-connection',
 ]);
 const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
 
@@ -111,12 +111,18 @@ class SseModelRewrite extends Transform {
 
   _transform(chunk, _encoding, callback) {
     this.pending += this.decoder.write(chunk);
+    let start = 0;
     let pos;
-    while ((pos = this.pending.indexOf('\n')) !== -1) {
-      const line = this.pending.slice(0, pos + 1);
-      this.pending = this.pending.slice(pos + 1);
-      this.push(this.rewriteLine(line));
+    while ((pos = this.pending.indexOf('\n', start)) !== -1) {
+      const line = this.pending.slice(start, pos + 1);
+      start = pos + 1;
+      if (!this.push(this.rewriteLine(line))) {
+        this.pending = this.pending.slice(start);
+        this.once('drain', () => callback());
+        return;
+      }
     }
+    this.pending = this.pending.slice(start);
     callback();
   }
 
@@ -166,11 +172,19 @@ export function createProxyServer({ upstreamUrl = 'https://ghostcli.cloud', fetc
     const controller = new AbortController();
     res.on('close', () => controller.abort());
     try {
+      const host = String(req.headers.host || '');
+      if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host)) {
+        sendJson(res, 400, { error: { type: 'invalid_request_error', message: 'Invalid Host header' } });
+        return;
+      }
       const localUrl = new URL(req.url, 'http://127.0.0.1');
       let path = normalizePath(localUrl.pathname);
       const isCatalog = req.method === 'GET' && path === '/v1/models';
-      const modelPath = req.method === 'GET' && path.startsWith('/v1/models/')
-        ? decodeURIComponent(path.slice('/v1/models/'.length)) : null;
+      let modelPath = null;
+      if (req.method === 'GET' && path.startsWith('/v1/models/')) {
+        try { modelPath = decodeURIComponent(path.slice('/v1/models/'.length)); }
+        catch { sendJson(res, 400, { error: { type: 'invalid_request_error', message: 'Malformed model path' } }); return; }
+      }
       const modelPathAlias = modelPath && originalForAlias(modelPath);
       if (modelPathAlias) path = `/v1/models/${encodeURIComponent(modelPathAlias)}`;
       const isMessage = req.method === 'POST' && (path === '/v1/messages' || path === '/v1/messages/count_tokens');
@@ -210,7 +224,7 @@ export function createProxyServer({ upstreamUrl = 'https://ghostcli.cloud', fetc
         method: req.method,
         headers,
         body,
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]),
         redirect: 'manual',
       });
       const outgoing = responseHeaders(upstream);

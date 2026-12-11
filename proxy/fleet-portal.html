@@ -154,7 +154,7 @@ html, body { height: 100%; background: var(--paper); color: var(--ink); font-fam
     <div class="svc"><span class="led checking" id="led-cliproxy" role="img" aria-label="cliproxy status: checking"></span>cliproxy :8317</div>
     <div class="svc"><span class="led checking" id="led-desktop" role="img" aria-label="desktop-proxy status: checking"></span>desktop-proxy :8789</div>
     <div class="svc"><span class="led checking" id="led-router" role="img" aria-label="auto-router status: checking"></span>auto-router :8790</div>
-    <div class="svc"><span class="led checking" id="led-proxy" role="img" aria-label="server proxy status: checking"></span>proxy :18765</div>
+    <div class="svc"><span class="led checking" id="led-proxy" role="img" aria-label="server proxy status: checking"></span>proxy :8317</div>
     <div class="spacer"></div>
     <div id="last-check">checking…</div>
   </div>
@@ -217,7 +217,7 @@ const services = [
   { id: 'cliproxy', url: 'http://127.0.0.1:8317/management.html', badge: 'badge-proxy', led: 'led-cliproxy' },
   { id: 'desktop', url: 'http://127.0.0.1:8789/v1/models', badge: null, led: 'led-desktop' },
   { id: 'router', url: 'http://127.0.0.1:8790/healthz', badge: null, led: 'led-router' },
-  { id: 'proxy', url: 'http://127.0.0.1:18765/v1/models', badge: null, led: 'led-proxy' },
+  { id: 'proxy', url: 'http://127.0.0.1:8317/v1/models', badge: null, led: 'led-proxy' },
 ];
 
 async function checkHealth() {

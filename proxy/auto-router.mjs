@@ -24,7 +24,7 @@ export const MODELS = Object.freeze({
 
 const HOP_HEADERS = new Set([
   'connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization',
-  'te', 'trailer', 'transfer-encoding', 'upgrade', 'host', 'content-length',
+  'te', 'trailer', 'transfer-encoding', 'upgrade', 'host', 'content-length', 'proxy-connection',
 ]);
 const MAX_REQUEST_BYTES = 32 * 1024 * 1024;
 
@@ -145,12 +145,18 @@ class SseModelRewrite extends Transform {
 
   _transform(chunk, _encoding, callback) {
     this.pending += this.decoder.write(chunk);
+    let start = 0;
     let position;
-    while ((position = this.pending.indexOf('\n')) !== -1) {
-      const line = this.pending.slice(0, position + 1);
-      this.pending = this.pending.slice(position + 1);
-      this.push(this.rewriteLine(line));
+    while ((position = this.pending.indexOf('\n', start)) !== -1) {
+      const line = this.pending.slice(start, position + 1);
+      start = position + 1;
+      if (!this.push(this.rewriteLine(line))) {
+        this.pending = this.pending.slice(start);
+        this.once('drain', () => callback());
+        return;
+      }
     }
+    this.pending = this.pending.slice(start);
     callback();
   }
 
@@ -189,6 +195,11 @@ export function createRouterServer({
     const controller = new AbortController();
     res.on('close', () => controller.abort());
     try {
+      const host = String(req.headers.host || '');
+      if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(host)) {
+        sendJson(res, 400, { error: { message: 'Invalid Host header', type: 'invalid_request_error' } });
+        return;
+      }
       const localUrl = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && localUrl.pathname === '/healthz') {
         sendJson(res, 200, { ok: true, service: 'ghost-auto-router' });
@@ -215,7 +226,12 @@ export function createRouterServer({
         return;
       }
       const requestedModel = payload?.model;
-      const definition = MODELS[requestedModel];
+      if (!Array.isArray(payload?.messages)) {
+        sendJson(res, 400, { error: { message: 'messages must be an array', type: 'invalid_request_error' } });
+        return;
+      }
+      const definition = typeof requestedModel === 'string' && Object.prototype.hasOwnProperty.call(MODELS, requestedModel)
+        ? MODELS[requestedModel] : undefined;
       if (!definition) {
         sendJson(res, 400, { error: { message: `Unknown model alias: ${String(requestedModel)}`, type: 'invalid_request_error' } });
         return;
@@ -240,24 +256,45 @@ export function createRouterServer({
         method: 'POST',
         headers,
         body: JSON.stringify(payload),
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]),
         redirect: 'manual',
       });
       const outgoing = responseHeaders(upstream, selection.id);
       const contentType = upstream.headers.get('content-type') || '';
-      logger({ model: selection.id, reason: selection.reason, status: upstream.status, durationMs: Date.now() - started });
-
       if (contentType.includes('text/event-stream') && upstream.body) {
         res.writeHead(upstream.status, outgoing);
         const stream = Readable.fromWeb(upstream.body).pipe(new SseModelRewrite(selection.id, requestedModel));
+        let streamedBytes = 0;
         for await (const chunk of stream) {
-          if (!res.write(chunk)) await new Promise((resolve) => res.once('drain', resolve));
+          streamedBytes += chunk.length;
+          if (streamedBytes > MAX_REQUEST_BYTES) {
+            try { controller.abort(); } catch {}
+            break;
+          }
+          if (!res.write(chunk)) {
+            await new Promise((resolve) => {
+              const done = () => { res.off('drain', done); res.off('close', done); resolve(); };
+              res.once('drain', done);
+              res.once('close', done);
+            });
+            if (res.destroyed || res.writableEnded) break;
+          }
         }
         res.end();
+        logger({ model: selection.id, reason: selection.reason, status: upstream.status, durationMs: Date.now() - started });
         return;
       }
 
+      const declaredLength = Number(upstream.headers.get('content-length') || 0);
+      if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_BYTES) {
+        sendJson(res, 413, { error: { message: 'Upstream response is too large', type: 'gateway_error' } });
+        return;
+      }
       const raw = Buffer.from(await upstream.arrayBuffer());
+      if (raw.length > MAX_REQUEST_BYTES) {
+        sendJson(res, 413, { error: { message: 'Upstream response is too large', type: 'gateway_error' } });
+        return;
+      }
       if (contentType.includes('json')) {
         try {
           const responsePayload = JSON.parse(raw.toString('utf8'));
@@ -272,6 +309,7 @@ export function createRouterServer({
       }
       res.writeHead(upstream.status, outgoing);
       res.end(raw);
+      logger({ model: selection.id, reason: selection.reason, status: upstream.status, durationMs: Date.now() - started });
     } catch (error) {
       if (error.name === 'AbortError') return;
       sendJson(res, error.status || 502, {

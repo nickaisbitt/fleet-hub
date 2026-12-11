@@ -1,0 +1,56 @@
+{
+  "changes": [],
+  "errors": [],
+  "pi_cache_default tolerated": true,
+  "pi_hidden_count": 8,
+  "openrouter_free_count": 11,
+  "opencode_enabled_providers": [
+    "fleet",
+    "opencode-go",
+    "opencode"
+  ],
+  "cline_free_models": [
+    "cline-free/nemotron-3.5-super-vl",
+    "nvidia/nemotron-3.5-lightning-free"
+  ],
+  "ghostcli_count": 16,
+  "ghostcli_models": [
+    "XiaomiMiMo/MiMo-V2.6-Pro",
+    "XiaomiMiMo/MiMo-V2.6-Pro[1m]",
+    "claude-fable-5.2",
+    "claude-opus-5-5",
+    "claude-sonnet-5",
+    "claude-sonnet-5-5",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017[1m]",
+    "gpt-6-astra",
+    "gpt-6-astra[1m]",
+    "tencent/Hy4-preview",
+    "tencent/Hy4-preview[1m]",
+    "z-ai/glm-5.3",
+    "z-ai/glm-5.3-flash",
+    "z-ai/glm-5.3-flash[1m]",
+    "z-ai/glm-5.3[1m]"
+  ],
+  "opencode_fleet_models": [
+    "XiaomiMiMo/MiMo-V2.6-Pro",
+    "claude-fable-5.2",
+    "claude-opus-5-5",
+    "claude-sonnet-5",
+    "claude-sonnet-5-5",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "gpt-6-astra",
+    "tencent/Hy4-preview",
+    "z-ai/glm-5.3",
+    "z-ai/glm-5.3-flash"
+  ],
+  "opencode_builtin_name_overrides": {
+    "opencode": 14,
+    "opencode-go": 31
+  },
+  "pi_cache_renames": 0,
+  "t3_opencode_cache_renames": 0,
+  "dirac_cache_renames": 0,
+  "cline_interceptors": 0,
+  "ranAt": "2026-12-10T18:51:03-05:00"
+}

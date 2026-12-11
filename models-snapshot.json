@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T12:57:27-05:00",
+  "updatedAt": "2026-12-10T19:30:35-05:00",
   "sources": [
     {
       "id": "ghostcli",
@@ -26,7 +26,7 @@
       "name": "Google One AI (Antigravity OAuth)",
       "portability": "cliproxy-bridgable",
       "endpoint": "antigravity (~/.gemini)",
-      "method": "t3-cache (2026-12-05 12:55)",
+      "method": "t3-cache (2026-12-10 19:29)",
       "models": [
         "claude-opus-5-5",
         "claude-sonnet-5-5",
@@ -43,7 +43,7 @@
       "name": "Cursor Subscription",
       "portability": "orchestrator-only",
       "endpoint": "cursor (~/.cursor)",
-      "method": "t3-cache (2026-12-05 12:55)",
+      "method": "t3-cache (2026-12-10 19:25)",
       "models": []
     },
     {
@@ -74,10 +74,8 @@
         "opencode-go/gpt-5.6-luna",
         "opencode-go/gpt-6-luna",
         "opencode-go/grok-4.7",
-        "opencode-go/hy3",
         "opencode-go/hy4",
         "opencode-go/hy4-flash",
-        "opencode-go/hy4-preview",
         "opencode-go/iceman-contributor-free",
         "opencode-go/kimi-k3",
         "opencode-go/kimi-k3.1-pro",
@@ -87,6 +85,7 @@
         "opencode-go/minimax-m3",
         "opencode-go/minimax-m3.1-flash",
         "opencode-go/minimax-m4",
+        "opencode-go/muse-ember-1.1-free",
         "opencode-go/muse-spark-1.2-contributor",
         "opencode-go/muse-spark-1.3-contributor",
         "opencode-go/qwen3.7-plus",
@@ -94,12 +93,15 @@
         "opencode-go/qwen3.8-max",
         "opencode-go/qwen4-max",
         "opencode-go/step-5",
+        "opencode-go/subq-savant-1.4-free",
         "opencode/big-pickle",
         "opencode/deepseek-v4.1-flash-free",
         "opencode/flint-40b-free",
+        "opencode/flint-v1.1-free",
         "opencode/hy4-flash-free",
         "opencode/iceman-free",
         "opencode/mimo-v2.6-flash-free",
+        "opencode/muse-ember-1.1-free",
         "opencode/nemotron-3.5-lightning-free",
         "opencode/nemotron-3.5-super-vl-free",
         "opencode/seaglass-alpha-free",

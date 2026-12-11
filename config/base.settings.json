@@ -1,6 +1,6 @@
 {
   "env": {
-    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8320",
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:8317",
     "API_TIMEOUT_MS": "3000000",
     "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": "1"
   },
