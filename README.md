@@ -1,6 +1,16 @@
 # Fleet Hub
 
-Fleet Hub is a platform for managing cloud infrastructure deployments.
+**Fleet Hub** is a multi-node AI agent orchestration platform that manages Claude Code, Cursor, and other AI coding agents across a distributed fleet of machines. It provides centralized configuration, proxy infrastructure, skill management, and real-time health monitoring.
+
+## Key Features
+
+- **Multi-node orchestration** — Manage AI agents across multiple machines via Tailscale
+- **Centralized configuration** — Single source of truth for harness settings, skills, rules, and commands
+- **Proxy infrastructure** — Reverse proxies for GhostCLI, Claude Desktop, and OpenAI-compatible APIs
+- **Real-time monitoring** — Fleet Portal dashboard with health indicators and service status
+- **Config mirroring** — Automatic sync of settings across fleet nodes
+- **Skill management** — Canonical skill store with fleet-wide deployment support
+- **Model routing** — Smart model selection and routing for different AI providers
 
 ## Fleet Topology
 
@@ -16,28 +26,28 @@ All nodes connect via **Tailscale** + same WiFi LAN. Config changes on M5 are pu
 
 ```
 FLEET HUB/
-├── proxy/              # GhostCLI reverse proxy infrastructure
-│   ├── server.mjs      # Lightweight HTTP→HTTPS proxy (port 18765)
-│   ├── desktop-proxy.mjs  # Claude Desktop Anthropic API adapter (port 8789)
-│   ├── dns-fallback.mjs   # Cloudflare DNS fallback for ghostcli.cloud
-│   └── auto-router.mjs    # OpenAI Chat Completions router for Cursor (port 8790)
-├── config/             # Single source of truth for harness settings
-│   ├── base.settings.json       # Shared Claude Code permissions & MCP servers
-│   ├── base.client-settings.json # Shared T3 UI/runtime preferences
-│   └── nodes/            # Per-node override deltas (see nodes/README.md)
-├── skills/             # Canonical skill store (synced to ~/.claude/skills/ on each node)
-├── agents/             # Shared agent definitions
-├── rules/              # Custom rules + global CLAUDE.md (synced to ~/.claude/rules/ and ~/.claude/CLAUDE.md)
-│   ├── CLAUDE.md       # Global instructions for all projects
-│   └── context7.md     # Context7 MCP documentation lookup rule
-├── commands/           # Custom slash commands (synced to ~/.claude/commands/)
-├── hooks/              # Fleet-wide hooks (synced to ~/.claude/hooks/)
+├── proxy/ # GhostCLI reverse proxy infrastructure
+│ ├── server.mjs # Lightweight HTTP→HTTPS proxy (port 18765)
+│ ├── desktop-proxy.mjs # Claude Desktop Anthropic API adapter (port 8789)
+│ ├── dns-fallback.mjs # Cloudflare DNS fallback for ghostcli.cloud
+│ └── auto-router.mjs # OpenAI Chat Completions router for Cursor (port 8790)
+├── config/ # Single source of truth for harness settings
+│ ├── base.settings.json # Shared Claude Code permissions & MCP servers
+│ ├── base.client-settings.json # Shared T3 UI/runtime preferences
+│ └── nodes/ # Per-node override deltas (see nodes/README.md)
+├── skills/ # Canonical skill store (synced to ~/.claude/skills/ on each node)
+├── agents/ # Shared agent definitions
+├── rules/ # Custom rules + global CLAUDE.md
+│ ├── CLAUDE.md # Global instructions for all projects
+│ └── context7.md # Context7 MCP documentation lookup rule
+├── commands/ # Custom slash commands (synced to ~/.claude/commands/)
+├── hooks/ # Fleet-wide hooks (synced to ~/.claude/hooks/)
 ├── scripts/
-│   ├── mirror-config.sh   # Push M5 → M2 config sync
-│   ├── enroll-node.sh     # Bootstrap a new fleet node
-│   └── verify-fleet.sh    # Health check across all nodes
+│ ├── mirror-config.sh # Push M5 → M2 config sync
+│ ├── enroll-node.sh # Bootstrap a new fleet node
+│ └── verify-fleet.sh # Health check across all nodes
 ├── README.md
-└── SKILLS.md           # Full skill catalog with categories and recommendations
+└── SKILLS.md # Full skill catalog with categories and recommendations
 ```
 
 ## Proxy Services
@@ -76,28 +86,28 @@ The Fleet Portal is a unified browser-based dashboard that aggregates all fleet 
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  Browser (http://agent or http://127.0.0.1:8080)                 │
-│                                                                 │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐          │
-│  │ Fleet Status │  │  CLI Proxy   │  │   Models     │  ← Tabs  │
-│  │    Tab       │  │    Tab       │  │    Tab       │          │
-│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘          │
-│         │ iframe          │ iframe          │ iframe            │
+│ Browser (http://agent or http://127.0.0.1:8080) │
+│ │
+│ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ │
+│ │ Fleet Status │ │ CLI Proxy │ │ Models │ ← Tabs │
+│ │ Tab │ │ Tab │ │ Tab │ │
+│ └──────┬───────┘ └──────┬───────┘ └──────┬───────┘ │
+│ │ iframe │ iframe │ iframe │
 └─────────┼─────────────────┼─────────────────┼───────────────────┘
-          │                 │                 │
-          ▼                 ▼                 ▼
-   ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐
-   │  fleetd     │  │  cliproxy   │  │ desktop-proxy   │
-   │  :8320      │  │  :8317      │  │ :8789           │
-   └─────────────┘  └─────────────┘  └─────────────────┘
-                                            │
-                                     ┌──────┴──────┐
-                                     │ auto-router │
-                                     │   :8790     │
-                                     └─────────────┘
+│ │ │
+│ ▼ ▼ ▼
+│ ┌─────────────┐ ┌─────────────┐ ┌─────────────────┐
+│ │ fleetd │ │ cliproxy │ │ desktop-proxy │
+│ │ :8320 │ │ :8317 │ │ :8789 │
+│ └─────────────┘ └─────────────┘ └─────────────────┘
+│ │
+│ ┌──────┴──────┐
+│ │ auto-router │
+│ │ :8790 │
+│ └─────────────┘
 
-   fleet-portal.mjs (:80) serves only the shell HTML + /healthz.
-   Iframes reach backends directly via 127.0.0.1:port (no proxying).
+fleet-portal.mjs (:80) serves only the shell HTML + /healthz.
+Iframes reach backends directly via 127.0.0.1:port (no proxying).
 ```
 
 ### Accessing the Portal
