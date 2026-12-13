@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T12:21:09-05:00",
+  "updatedAt": "2026-12-13T12:37:40-05:00",
   "sources": [
     {
       "id": "ghostcli",
@@ -26,7 +26,7 @@
       "name": "Google One AI (Antigravity OAuth)",
       "portability": "cliproxy-bridgable",
       "endpoint": "antigravity (~/.gemini)",
-      "method": "t3-cache (2026-12-13 12:19)",
+      "method": "t3-cache (2026-12-13 12:32)",
       "models": [
         "claude-opus-5-5",
         "claude-sonnet-5-5",
@@ -43,7 +43,7 @@
       "name": "Cursor Subscription",
       "portability": "orchestrator-only",
       "endpoint": "cursor (~/.cursor)",
-      "method": "t3-cache (2026-12-13 12:18)",
+      "method": "t3-cache (2026-12-13 12:32)",
       "models": [
         "claude-fable-5",
         "claude-fable-5-1",
@@ -121,7 +121,7 @@
       "name": "OpenCode / OpenCode Go",
       "portability": "cliproxy-bridgable",
       "endpoint": "opencode (~/.config/opencode)",
-      "method": "live-cli",
+      "method": "t3-cache (2026-12-13 12:37)",
       "models": [
         "opencode-go/beam-contributor",
         "opencode-go/claude-haiku-5-5",
